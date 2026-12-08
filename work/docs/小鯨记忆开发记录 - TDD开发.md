@@ -219,6 +219,31 @@
 
 **落地实录（2026-12-08）**：🔴 tests/lexicon.test.js 8 用例（golden 用注入小表定行为，不依赖 1MB 真表逐词对照）→ ERR_MODULE_NOT_FOUND 真红；🟢 src/lexicon.js 工厂 createLexicon，五接口全绿 8/8；期间用例 6 修一处测试数据（「虾皮」未入注入词典→df=0 误判顶值，补进 dict 后单调性成立——顺带验证了 df=0 假词夹 1 的语义）；F1 回归 14/14（共 22 绿）。`node --test tests/` 目录式在沙箱报 EPERM（spawn 子进程限制，老问题），单测统一 `node tests/<文件>` 直跑。
 
+### 1.7 F3 decay 用例设计稿（2026-12-08 定稿，小主已对齐）
+
+**范围**（docs/12 §9）：decay.js 三接口 current/strengthen/coldReport；纯函数零 IO、永不落盘。**范围外**：落盘（F5 writeGuarded）、recall 调用方（F8）、与 write.dedupe 的同源重构（F4 时抽公共）。
+
+**用例 11 条（行为级）**：
+1. current golden：新记（A0=1、I=0.5、recordedAt=now、emotion=0.8）→ A=1、E=0.8、P=0.5；
+2. 半衰期公式：I=0.5 → H=60，恰好 60 天后 A=A0/2；I=0 → H=30（浮点近似比较）；
+3. importance=1 恒不衰减：任意久远后 A 仍=锚点值（stable_profile 铁律）；
+4. E 聚光灯：emotion=1 在 7 天后 E=0.5、30 天后 E≈0.09；E 只影响情绪加分不碰 A；
+5. A 起点口径：有强化记录 → 从 reinforcedAt 起算、锚值为基；无强化记录 → 从 recordedAt 起算、activation0 为基；
+6. strengthen golden：A 现值 X → 返回新对象 activation0=activationAnchor=A'=X+0.2×(1-X)，reinforcedAt=now、lastReinforcedDay=当日、reinforceCount+1，收益=0.2×(1-X)；
+7. strengthen 日粒度去重：同一天第二次强化 → reinforceCount 不涨（fish-memory 同款：同日重复确认不重复记账）；
+8. 纯函数不原地改：strengthen 传入的 memory 保持原样，修改只出现在返回的新对象上；
+9. 只沉底不下架：I=0 且 recordedAt 很久远 → A 趋近 0 但恒 >0，无任何「删除/标记」副作用；
+10. coldReport(now) → []（V1 空实现立口，防将来改签名）；
+11. 时钟回拨健壮：now 早于起点时间 → 不炸，负天数夹 0（A 不凭空回血）。
+
+**口径疑点定案（2026-12-08 小主确认「按推荐做」）**：
+- **疑点 C**：锚值=activationAnchor、起点=reinforcedAt；无强化记录回退 activation0/recordedAt；
+- **疑点 D**：emotion=null → E=null，排序按 0 参与、展示层判 null；
+- **疑点 E**：同日重复强化返回 {收益:0, 重复:true}；
+- **疑点 F**：P=importance 原样透出不现算。
+
+**落地实录（2026-12-08）**：🔴 tests/decay.test.js 11 用例（零 IO，mem 工厂造 17 字段条目，浮点近似 1e-9/1e-12）→ ERR_MODULE_NOT_FOUND 真红；🟢 src/decay.js 三接口 → 11/11 绿。期间修两处测试自身笔误：用例 6 lastReinforcedDay 期望手算错（T0+60 天=2027-01-30，误写 12-10）；用例 4 断言写歪（「A 不受 emotion 影响」应断言换 emotion 值 A 不变，而非 A=1——A 本身随时间衰减）。🔵 重构 current 嵌套三元→平铺（elapsedDays/halfLifeDays 提变量），绿保持。F1/F2 回归 14/14+8/8（共 33 绿）。提交 440f19e 已推送。
+
 ---
 
 ## 2 定稿区
@@ -251,6 +276,7 @@
 |---|---|---|
 | F1 schema+normalize | ✅ 收口（红→绿→字段数订正，提交 c98a496 已推送） | 无 |
 | F2 lexicon | ✅ 收口（红→绿 8/8，F1 回归 14/14，提交 ad02e7e 已推送，2026-12-08） | 无 |
+| F3 decay | ✅ 收口（红→绿 11/11，回归 22/22，提交 440f19e 已推送，2026-12-08） | 无 |
 
 ### 2.5 里程碑三方评审机制（2026-12-08 小主提议，定稿）
 
