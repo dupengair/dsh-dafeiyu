@@ -80,7 +80,7 @@
 | F3 | decay 鲜活度引擎 | §9 | decay.js（current/strengthen 纯计算+coldReport 立口） | 待用例设计 |
 | F4 | 四层 store 格式转换 | §5.5 | store-l0/l1/l2/l3.js（薄，只管格式） | 待用例设计 |
 | F5 | store-common 安全基座 | §11 | writeGuarded 六步/memSig 方案 B/判定表/恢复链/熔断/重试 1 次 | 待用例设计 |
-| F6 | 台账 | §11（遗留 #4） | ledger 记账（lint.lastRunAt/pearls/diary）——形态随 #4 定 | 待 #4 拍板 |
+| F6 | 台账 | §11（遗留 #4） | ~~独立功能点~~ 并入 F4（store-ledger.js 格式+缺键补默认；写走 writeGuarded 归 F5） | ✅ #4 已拍板（1.8 疑点 H） |
 | F7 | write 写入引擎（完整版） | §7 | 五步流水全量+双口+配额 | 待用例设计 |
 | F8 | recall 检索注入引擎（完整版） | §8 | 六步流水+traces+缓存三保留 | 待用例设计 |
 | F9 | distill 第四关 | §10 | 门面+diary/pearl/lint/missCheck 四子模块 | 待用例设计 |
@@ -244,6 +244,69 @@
 
 **落地实录（2026-12-08）**：🔴 tests/decay.test.js 11 用例（零 IO，mem 工厂造 17 字段条目，浮点近似 1e-9/1e-12）→ ERR_MODULE_NOT_FOUND 真红；🟢 src/decay.js 三接口 → 11/11 绿。期间修两处测试自身笔误：用例 6 lastReinforcedDay 期望手算错（T0+60 天=2027-01-30，误写 12-10）；用例 4 断言写歪（「A 不受 emotion 影响」应断言换 emotion 值 A 不变，而非 A=1——A 本身随时间衰减）。🔵 重构 current 嵌套三元→平铺（elapsedDays/halfLifeDays 提变量），绿保持。F1/F2 回归 14/14+8/8（共 33 绿）。提交 440f19e 已推送。
 
+### 1.8 F4 四层 store 格式转换用例设计稿（2026-12-08 定稿，小主已对齐；台账归属讨论见下）
+
+**范围**（docs/12 §5.1/5.5）：store-l0/l1/l2/l3 四个薄文件，每层 `toFile(body, …)/fromFile(text)` 纯格式转换零 IO——「格式转换工」不碰磁盘不做安全（全归 F5 writeGuarded）。**范围外**：读写与备份/熔断（F5）、业务语义（write/recall/distill）、台账业务规则（F12 lint/diary 各自维护键）。
+
+**各层格式口径**：
+- **l1**：通用外壳 JSON（version/policy/purgeEpoch/body），body=`{memories:[…17 字段…]}`；
+- **l3**：jsonl 行式——首行 `{"_meta":{version,createdAt}}`，后续每行 `{"at","session","role","text"}` 紧凑单行；
+- **l0**：无 JSON——persona.source.md 双段注释（`<!-- 上半区 -->` / `<!-- 下半区 -->`）拼接/拆分，校验=两注释存在+合体 ≤2000 字；
+- **l2**：markdown 无外壳直通（日记每篇一文件）；
+- **l0 补充**：docs/12 §8 的 buildFromSource() 生成动作需调 writeGuarded 落盘——F4 只做 source 格式转换+校验，生成动作 F5 后接；
+- **台账（独立 store-ledger.js，见疑点 H）**：键清单=diary（文件名+时间戳，不存正文）/pearls（哪篇捡过+记忆 id）/lint.lastRunAt+最近报告路径/waterlineNotified、missCheck 一次性标记/persona.generatedAt/当日写入计数（配额 8）/import 记账——索引+记账本，不存任何正文。
+
+**用例 10 条（行为级）**：
+1. l1 toFile golden：外壳四键齐全、body.memories 为数组、产物可 JSON.parse；
+2. l1 往返恒等：to→from 后 17 字段逐条不丢不变形（deepEqual）；
+3. l1 结构校验：缺 version / body.memories 非数组 → 抛错 `{layer,op,cause}` 风格（与 F1 一致）；
+4. l3 toFile：首行 `_meta`、每行紧凑单行 JSON、无空行；往返恒等；
+5. l3 鲁棒：空串 → {meta:null, rows:[]}；中途空行跳过；
+6. l0 toFile：上半/下半按注释拼接；fromFile 校验双注释存在（缺失抛错）；
+7. l0 长度闸：上半+下半合体 >2000 字 → 抛错（≤2000 放行边界各一例）；
+8. l0 往返恒等：注释行原样保留；
+9. l2 直通：markdown 原样 to/from 恒等；
+10. 全层错误风格统一：err.cause={layer,op,cause} 四层逐一验一条；
+11. ledger：缺键补默认值、多余键保留、往返恒等。
+
+**口径疑点定案（2026-12-08 小主两问后定）**：
+- **疑点 G**：l1 body=`{memories:[…]}`；
+- **疑点 H（遗留 #4 落定）**：台账独立 `store-ledger.js`（格式+读改写入口，写走 writeGuarded）——台账服务 write/distill/persona/import 多方，归 store-l2 牵强；台账=索引+记账本，不存任何正文；
+- **疑点 I**：加 `store-config.js` 进 F4（layers/waterline/quota 固定结构+数值校验）；
+- **疑点 J**：l3 坏行抛错带行号、不静默跳过（证据层宁可炸不可吞）。
+
+**台账归属讨论实录（2026-12-08，小主两问后定案）**：
+
+小主问 ①L0 是否仍单文件上下半区（是，未变；buildFromSource 生成动作要调 writeGuarded，F4 只做 source 格式转换+校验，生成 F5 后接）；②台账内容是日记正文还是索引——答：**台账=索引+记账本，不存任何正文**（日记正文永远是每篇独立 md）。
+
+**store-l2.js vs store-ledger.js 功能对比**（小主看过后拍板独立）：
+
+| 维度 | store-l2.js（日记文件） | store-ledger.js（台账） |
+|---|---|---|
+| 管的文件 | 多个 md（每篇一个，按文件名寻址） | 单个 ledger.json（库根） |
+| 格式 | markdown 直通，无外壳无结构——日记格式自由是铁律 | JSON 固定键结构：缺键补默认、多余键保留、往返校验 |
+| 操作性质 | 纯转换（to/from 近乎原样字符串） | 读-改-写入口：谁都能来记一笔，收拢一处防互相覆盖 |
+| 调用方 | 基本只有 diary 一家 | 全家：write 配额、diary/pearl/missCheck、lint、persona.generatedAt、import |
+| 写入频率 | 低（每晚最多 1 次） | 高（每次 addMemory 配额+1，捡珍珠/体检/导入都记） |
+| 出错哲学 | 内容自由没结构可炸 | 键结构严格校验（索引坏了全家失忆谁写过啥） |
+
+判断点：l2 是「格式转换工」（无状态纯函数），ledger 是「记账员」（有状态读改写入口）——数据形状/操作性质/调用方数量全不同；且 memSig 否决统一侧车的同一理由（单文件多引擎读改写互相覆盖）正落在 ledger 上，入口必须收拢。
+
+**全层写方风险盘点**（小主问「其他层会不会有同样问题」，结论：只有两处、各配收口）：
+
+| 层 | 写方 | 读改写风险 | 收口 |
+|---|---|---|---|
+| l1 记忆主库 | write 业务口 + recall 维护口 + import 批量 | 有（设计最浓墨重彩处） | 门唯一=writeGuarded（F5）：业务口/维护口分开但落盘全走一道门 |
+| ledger | write/distill/lint/persona/import 五方 | 有 | 独立 store-ledger.js 收口 |
+| l0 persona | 生成动作一家 | 无（低频单写方） | 不需要 |
+| l2 日记 | diary 一家，append-only 新文件（时间戳命名不冲突） | 无 | 不需要 |
+| l3 旁听 | 壳每轮追加一行（高频）但 append-only | 无 | jsonl 追加天然安全；sig 窗口已由方案 B（每层独立 .sig、写路径隔离）覆盖 |
+| config | 只有设置页（用户手动） | 无（读多写少写方单一） | store-config.js 格式校验即可 |
+
+两处收口同一哲学：**「过路者多样，门/账房只有一处」**——l1 的门是 writeGuarded，台账的账房是 store-ledger.js。小主补充提醒：L0 拼装改动几率小，正因如此测试更要仔细，避免用到时才触发灾难。
+
+**落地实录（2026-12-08）**：🔴 tests/store.test.js 13 用例（l1 3 条/l3 4 条含坏行行号/l0 3 条含 2000 字边界/l2 直通/ledger 1 条/config 1 条）→ ERR_MODULE_NOT_FOUND 真红；🟢 src/store/ 六文件（store-l0/l1/l2/l3/config/ledger）→ 13/13 一次绿。实现期自查修一处：store-ledger.fromFile 的多余键保留原本把 `...raw` 展开放在末尾会覆盖部分键的默认合并，调整为 `...raw` 在前、显式键合并在后。🔵 无需再重构（六文件皆薄）。F1~F3 回归 14+8+11=33（共 46 绿）。
+
 ---
 
 ## 2 定稿区
@@ -277,6 +340,7 @@
 | F1 schema+normalize | ✅ 收口（红→绿→字段数订正，提交 c98a496 已推送） | 无 |
 | F2 lexicon | ✅ 收口（红→绿 8/8，F1 回归 14/14，提交 ad02e7e 已推送，2026-12-08） | 无 |
 | F3 decay | ✅ 收口（红→绿 11/11，回归 22/22，提交 440f19e 已推送，2026-12-08） | 无 |
+| F4 store 六文件 | ✅ 收口（红→绿 13/13，回归 33/33；含 F6 台账并入与遗留 #4 拍板，2026-12-08） | 无 |
 
 ### 2.5 里程碑三方评审机制（2026-12-08 小主提议，定稿）
 
