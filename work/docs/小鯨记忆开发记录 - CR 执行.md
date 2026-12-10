@@ -465,7 +465,17 @@
 
 ## R2 读写两路径联审（触发条件：F7+F8 完成）
 
-- 状态：**双签完成（2026-12-10 20:31），修复中**——12 条全同意修；F-06 定案「双向包含+双门槛+短记忆词面兜底」（小主确认真实场景导向，双向均为真实引用行为）。修复纪律：红（测试暴露三伤+mock 保真）→ 绿（recall.js/schema.js）→ P2 批量清 → 全家回归。报告已回（2026-12-10 20:11 派出 / 20:14 回，3min），原稿存 `work/temp/R2-review-cc.md` 并全文嵌入 R2.2；小鯨已核签（三处签名引用与实库一致）。整体结论：**有条件通过**（P0×2 + P1×2 + P2×8）。处置表见 R2.4。
+- 状态：**✅ R2 正式关闭（2026-12-10 20:37）**——12 条处置全部闭环，红→绿→P2 清→全家回归完成：**8 测试文件 100 用例全绿**，小鯨记忆仓提交 4862ccf。修复中额外抓到第 4 伤（cc 未报）：evaluate 拿 `current(m,t)` 返回的对象 `{A,E,P}` 当数乘 → P=NaN 排序失效——旧 mock 返回裸数曾掩护，mock 保真改造当场暴露。详见 R2.5。
+
+### R2.5 修复记录（2026-12-10 20:31~20:37，红→绿→P2）
+
+1. **红**：rig 换真签名（真 decay 纯函数 + 真 store-l1.toFile + 整库替换语义 writeGuarded + 失败注入开关），25 用例 8 红，红点全中三个 P0 与新行为缺口；补 F-08 真边界用例 10b（importance=1 794 字，旧 len 恰好 800 误放）。
+2. **绿**：recall.js 四处——markConsumed 重写（`decay.strengthen(m,t).memory` 新对象 → 整库映射替换 → `writeGuarded('l1', toL1File(updated))` 唯一门，写失败不追不标 consumed）；evaluate 补 now + 取 `.A`（第 4 伤）+ F-06 双向包含双门槛；C=0 照入 rows reason='hard_gate'；trace 加 state 两态。
+3. **P2 批**：schema.normalize 折叠 `\r?\n`→空格（F-04 源头消毒）；预算 len 按 importance=1 +3（F-08）；断言收紧 ≤810；write.test 用例 12 补 0.5/null/factKey 断言（F-09）、用例 6 补 quota.count===1（F-11）；write.js 头注释路径（F-12）；mock 保真（F-10：真 decay）。
+4. **补用例 10 条**：6b 方向②顶格 / 6c 方向②门槛 / 8b~8d 名额 6·3·1 档 / 8e P 降序（IDF 定方向）/ 10b 预算口径 / 14 同日重复不落盘+内容已变断言 / 14b 无 trace / 14c 写失败不追 / 17 hard_gate 取证 / schema 换行折叠。
+5. **回归**：schema/write/recall/decay/lexicon/store-l1/store-common/client 八文件 100 用例全绿；独立仓提交 4862ccf。
+
+遗留一笔（下批顺手）：docs/12 §8.1-③ 与 TDD 1.12 疑点 V 的表述统一为「双向逐字包含 ≥6 字」——本次只改了代码与测试，文档表述待与 F9 批次文档同步一起落。
 
 ### R2.1 任务书
 
