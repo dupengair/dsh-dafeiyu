@@ -465,7 +465,7 @@
 
 ## R2 读写两路径联审（触发条件：F7+F8 完成）
 
-- 状态：**任务书拟好，待小主过目放行**（2026-12-10 20:08 晚；前置 D1 目录重排+架构投影同步已完成，R1 已正式关闭）
+- 状态：**报告已回（2026-12-10 20:11 派出 / 20:14 回，3min）**，原稿存 `work/temp/R2-review-cc.md` 并全文嵌入 R2.2；小鯨已核签（三处签名引用与实库一致）。整体结论：**有条件通过**（P0×2 + P1×2 + P2×8）。处置表见 R2.4，**待小主双签**。
 
 ### R2.1 任务书
 
@@ -532,6 +532,133 @@
 ##### 交付方式
 
 将完整报告写入 `work/temp/R2-review-cc.md`（UTF-8）。若无法写文件，则将完整报告作为最终回复输出。
+
+### R2.2 review 原稿
+
+> 2026-12-10 20:14 cc 产出（3min）；报告 3.6K 原字存 `work/temp/R2-review-cc.md`。整体结论：**有条件通过**（无 P0 死亡级但有 2 P0 必修；P1×2；P2×8）。小鯨核签：`decay.js:29/48`、`store-l1.js:12`、`recall.js:183-184` 引用与实库逐一相符，F-01/F-02/F-03 确认为真伤（markConsumed 回温不生效 + 单条落盘若按字面跑通即整库覆盖风险）。原字：
+
+---
+
+#### R2 review 报告
+
+> 评审对象：`小鯨记忆/src/engine/write.js`、`小鯨记忆/src/engine/recall.js` 及两份测试；关联面 `src/schema.js`、`src/engine/lexicon.js`、`src/engine/decay.js`、`src/store/store-l1.js`。基准：docs/12 §7/§8/§9.2、docs/10 验收线、TDD 1.11/1.12。实施方：小鯨。本报告为外部评审意见，评审对象是代码与文档，不是人；每条发现均可按行号复核。
+
+##### 一、发现清单
+
+###### R2-F-01 [P0]
+- 位置：recall.js:184（`writeGuarded(toL1File(m))`）；对照 write.js:61（`writeGuarded('l1', toL1File(mems))`）与 store-l1.js:12（`toFile(memories, policy)`，参数是 memories 数组）
+- 描述：markConsumed 的落盘调用与真实下游签名全面不符：①writeGuarded 漏传层名；②真实 toFile 接收 memories 数组并产出「整层外壳 JSON」，这里传单条记忆对象；③writeGuarded 语义是整层替换，单条落盘若按字面跑通会把 L1 其余记忆全部覆盖丢失。
+- 依据：docs/12 §9.2-1「门唯一（writeGuarded）」、§11.2 `writeGuarded(layer, body)` 签名、§5.1 通用外壳（body={memories:[…]}，定案 G）
+- 建议：改为与 write.js 同构——`writeGuarded('l1', toL1File(getMemories().map(替换目标条)))`，整库替换式落盘；测试 rig mock 改成与真实签名同形（见 F-10）。
+
+###### R2-F-02 [P0]
+- 位置：recall.js:183-184；真实 decay.strengthen(memory, now)（decay.js:48）返回 `{memory: 新对象, …}`
+- 描述：①strengthen 传的是 id 字符串而非记忆对象；②返回的新对象被丢弃，落盘的仍是未修改的旧对象 m——即使 F-01 修好，activation0/锚点/reinforceCount 也没有任何更新，回温实际不生效。测试未暴露是因 recall.test.js:46 mock `strengthen: (id)=>…` 按错误签名写（mock 不保真）。
+- 依据：docs/12 §9.1 `strengthen(memory, now) → {memory', 收益}` 签名、§8.1 ⑥「→ decay.strengthen 回温（唯一写回口）」
+- 建议：`const mNew = decay.strengthen(m, t).memory;` 再整库映射替换后落盘；测试 mock 改对象签名并断言落盘内容已变。
+
+###### R2-F-03 [P1]
+- 位置：recall.js:59（`decay.current ? decay.current(m) : 1`）；真实签名 `current(memory, now)`（decay.js:29）
+- 描述：漏传 now → elapsedDays=NaN → P=NaN → 排序与分档全部失真。createRecall 已注入 now（recall.js:30），evaluate 却没把它带进 current；单测 mock current 单参掩盖。
+- 依据：docs/12 §8.1 ③「A 现算」、§9.1 签名
+- 建议：`decay.current(m, t)`（t 经参数传入 evaluate）。
+
+###### R2-F-04 [P1]
+- 位置：recall.js:71-79（render 逐行拼接）；根源 schema.js:77（text 原样入条，无换行消毒）
+- 描述：normalize 不滤 \n，一条多行记忆可在注入块里伪造「- 3 天前 …」样式独立行、破坏块结构。
+- 依据：docs/12 §8.1 ⑤ render 格式约定
+- 建议：normalize 处把 \r?\n 折叠为空格或「；」（write 侧 dedupe 同受益），schema.test 补用例。
+
+###### R2-F-05 [P2]
+- 位置：recall.js:107（`C===0 ? 'hard_gate' : 'below_threshold'`）与 recall.js:58（`if (!(C>0)) return null`）
+- 描述：C=0 直接返回 null 永不进 rows，'hard_gate' 分支是死代码；词面零交集条目在 gate 放行轮次无取证痕迹。
+- 依据：TDD 1.12 疑点 W 精神「traces 是取证日志」；docs/12 §8.3「每轮落一条取证记录」
+- 建议：C=0 也 push reason:'hard_gate'（或删死分支并注释取舍），补测试断言。
+
+###### R2-F-06 [P2]（待确认）
+- 位置：TDD 1.12 疑点 V 推荐语 vs recall.js:56（`normQuery.includes(text6)`）与 recall.js:7 头注释
+- 描述：疑点 V 前半句「query 包含记忆 text 的连续子串≥6 字」（query⊇text），括注却说「query⊆记忆」（text⊇query）——自相矛盾；代码实现 query⊇text，与头注释、用例 6 自洽。但「短问句包含长正文原文」真实语料命中率低，通道可能形同虚设。方向需实施方与小主拍板留痕。
+- 依据：docs/12 §8.1 ③「整句包含≥6字顶 C=0.85」（未写方向）
+- 建议：确认方向后修正 TDD 1.12 表述；若维持 query⊇text，接受通道低命中的现实。
+
+###### R2-F-07 [P2]
+- 位置：recall.js:156-162（trace 无状态字段）、recall.js:171-186（markConsumed 不回写 trace）
+- 描述：docs/12 §8.1 ⑥ 状态机「assembled→consumed」未落地；同一 query 反复 markConsumed 无防重（当前靠 decay E 同日不重复记账间接兜底，且那依赖 F-02 修好才真正落盘）。
+- 依据：docs/12 §8.1 ⑥；TDD 1.12 用例 14
+- 建议：trace 加 `state: 'assembled'|'consumed'`，markConsumed 命中置 consumed（saveTraces 回写），测试断言两态。
+
+###### R2-F-08 [P2]
+- 位置：recall.js:131,147（`len = relTime(...).length + c.m.text.length + 4`）
+- 描述：预算估算不含 importance=1 行的「一直：」3 字前缀与块头「【你记得的事】\n」（8 字符），极端情况实际注入可超 800 上限十几字符；测试 10 断言因此放宽到 ≤900。
+- 依据：docs/12 §8.1 ④「800 字预算」；docs/10 验收线
+- 建议：len 按 importance===1 时 +3，断言收紧 ≤800+块头常数。
+
+###### R2-F-09 [P2]
+- 位置：write.test.js:204-212（用例 12）
+- 描述：§7.4 emotion 三档表断言过弱——只查 'emotion' 与 '0.8'，0.5 档、null 默认档、factKey 说明均未断言。
+- 建议：补 `includes('0.5')`、`includes('null')`、`includes('factKey')`。
+
+###### R2-F-10 [P2]
+- 位置：recall.test.js:44-47（decay mock）与 :56-63（writeGuarded/toL1File mock）；另有覆盖缺口
+- 描述：mock 不保真三处（strengthen 按 id 签名掩护 F-02；current 单参掩护 F-03；toL1File 返回 'l1'+writeGuarded 收单条掩护 F-01）。覆盖缺口：6/3/1 档未测（只测了 4 档）；TDD 1.12 用例 4「稀有词压过常见词（IDF 定方向/P 降序）」无对应用例（用例 9 断言依赖库序而非 P 排序）；用例 2 未断言 gate 轮 rows 为空；markConsumed「无 trace」分支未测；recall 侧无写失败故障注入。
+- 依据：TDD 1.12 用例设计稿 2/4/8；任务书维度 3
+- 建议：mock 改真实签名同形（decay 是纯函数可直接用真的）；补上述缺口各一条。
+
+###### R2-F-11 [P2]
+- 位置：write.test.js:132-152（用例 6/7）
+- 描述：取代路占配额（write.js:118-119 与新条同走 bookkeeping）无断言；「取代占配额、强化不占」只有强化半边有测试（用例 11b）。
+- 依据：TDD 1.11 疑点 R 定案；docs/12 §7.2-6
+- 建议：用例 6 补 `led.quota.count === 1` 断言。
+
+###### R2-F-12 [P2]
+- 位置：write.js:1 头注释「src/write.js」
+- 描述：D1 目录重排后头注释路径未同步（recall.js:1 无此问题）。
+- 依据：TDD 2.4 看板 D1 行
+- 建议：改为 `src/engine/write.js`。
+
+##### 二、整体结论
+
+**有条件通过**——五步流水/六步流水、双口、公式、名额分档、三保留、四疑点拍板口径主体与文档一致（13+16 用例覆盖面整体扎实），但 recall 的 markConsumed 回写路径存在三重签名错配（F-01/F-02/F-03，真实 decay/store-l1 接入即坏，且单条落盘有整库覆盖风险），必须修复并同步修正测试 mock 后方可收口。
+
+##### 三、覆盖声明
+
+1. **设计一致性**：审了 write.js 全文对照 docs/12 §7.1~7.4 与 recall.js 全文对照 §8.1~8.3 及 TDD 1.12 四疑点 U/V/W/X。没审：§7/§8 与 docs/11 §5.1 时序图逐条对照（抽查未见矛盾）。
+2. **安全性**：审了写路径全部落盘点（write.js:48/61/117/134 均走 writeGuarded('l1',…)，无旁门）、supersede replacedBy 保留、markConsumed 只强化 trace.picked 内条目、注入换行风险（F-04）、回写口签名与整库覆盖风险（F-01/F-02）。没审：store-common.writeGuarded 本体（按 §11 文档口径假定）。
+3. **测试质量**：逐条核 13+16 用例映射与断言强度；mock 保真偏差单列 F-10；故障注入 write 侧真实触发、recall 侧未覆盖（并入 F-10）。没审：与其他测试文件的用例重复度。
+4. **边界健壮性**：审了空库、N=1 IDF 特判（lexicon.js:121 ✓）、全通用词、零交集、整句包含短路、预算名额顶死、缓存跨 query、markConsumed 无重合。没审：多会话并发写（V1 单进程假设，范围外）。
+5. **验收线符合性**：审了写入口唯一（代码层符合，回写口 bug 待修）、注入预算（F-08 近似偏差）、召回三保留、台账取证（F-11 断言缺）。没审：回滚幂等端到端、迁移（属 F9/壳层范围）。
+6. **跨文档一致性**：审了红后定案五条 vs 代码（均落地）与 lexicon 公共化注释（阈值 0.85/0.80 无漂移）；发现疑点 V 表述矛盾（F-06）与 write.js 头注释漂移（F-12）。没审：docs/01/02 源码分析稿（历史材料）。
+
+---
+
+### R2.3 小鯨表态
+
+> 2026-12-10 20:15。核签：三处签名引用（decay.js:29/48、store-l1.js:12）与实库逐一相符，**F-01/F-02/F-03 确认真伤**——markConsumed 是 F8 唯一没让真 decay/真 store 参与的路径，mock 按「我想象中的签名」写，恰好把三个签名错全掩护了。这正是 R1 定下的「mock 语义保真」维度存在的原因，外部眼睛值回票价。
+>
+> - F-01/02/03：同意修，方案照单（整库映射替换落盘 + strengthen(m,t).memory + current(m,t)）。
+> - F-04：同意修，**位置选 schema.normalize 折叠换行**（cc 给的两选一里选源头消毒：write 侧 dedupe 与词面切分同受益，一处修两处好）。
+> - F-05：同意修，选「C=0 也入 rows reason:'hard_gate'」（取证价值取向，同疑点 W 精神）。
+> - F-06：**待小主拍板**（疑点 V 方向矛盾是文档笔误还是实现错，见处置表）。
+> - F-07/08/09/10/11/12：全部同意修，方案照单；F-10 的 mock 直接换成真 decay（纯函数），顺带补五条覆盖缺口+recall 写失败注入一条。
+>
+> 修复策略沿 TDD 纪律：先改测试暴露三伤（红）→ 修 recall.js/schema.js（绿）→ P2 批量清 → 全家回归 → 处置表逐条闭环留档。
+
+### R2.4 双签处置表（待小主拍板）
+
+| # | 级 | cc 发现 | 处置（小鯨草拟，待小主双签） |
+|---|---|---|---|
+| F-01 | P0 | markConsumed 落盘三重签名错（漏层名/单条 vs 数组/整库覆盖风险） | ✅ 同意修：writeGuarded('l1', toL1File(整库映射替换))，mock 同形 |
+| F-02 | P0 | strengthen(id) 传参错+丢弃返回新对象，回温不生效 | ✅ 同意修：const mNew = strengthen(m, t).memory 再落盘；断言落盘内容已变 |
+| F-03 | P1 | current(m) 漏传 now → P=NaN 全失真 | ✅ 同意修：current(m, t)，t 传入 evaluate |
+| F-04 | P1 | 注入文本换行未消毒可破坏块结构 | ✅ 同意修：schema.normalize 折叠 \r?\n→空格（源头消毒，write/recall 双受益）+schema.test 用例 |
+| F-05 | P2 | hard_gate 死分支+C=0 无取证 | ✅ 同意修：C=0 入 rows reason:'hard_gate'+断言 |
+| F-06 | P2 | 疑点 V 方向自相矛盾（代码 query⊇text vs 括注 text⊇query） | ⏸ **待小主拍板**：小鯨推荐维持 query⊇text（「问句里复述记忆原句」语义正确，0.85 是顶格奖励不是主通道），修正 TDD 1.12 括注表述 |
+| F-07 | P2 | assembled→consumed 状态机未落地 | ✅ 同意修：trace 加 state 字段+markConsumed 回写+两态断言 |
+| F-08 | P2 | 预算估算漏「一直：」前缀与块头 | ✅ 同意修：len 修 +3，断言收紧 |
+| F-09 | P2 | emotion 三档表断言过弱 | ✅ 同意修：补 0.5/null/factKey 断言 |
+| F-10 | P2 | mock 不保真三处+五条覆盖缺口 | ✅ 同意修：mock 换真 decay；补 6/3/1 档、P 降序、gate 轮 rows 空、无 trace 分支、recall 写失败注入 |
+| F-11 | P2 | 取代路占配额无断言 | ✅ 同意修：用例 6 补 quota.count===1 |
+| F-12 | P2 | write.js 头注释路径漂移 | ✅ 同意修：改 src/engine/write.js |
 
 ---
 
