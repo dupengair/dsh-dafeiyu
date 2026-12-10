@@ -399,6 +399,68 @@
 
 **处置分组**：双签拍板 1 项（F-01）；修代码 3（F-07/F-08/F-09）+ 文档 3（F-02/F-03/F-10）+ 口径定案 2（F-04/F-05 补文档）；留档 1（F-06）；测试补钉 5 处（F-04/F-05/F-10/F-11）。小主点头后开修（R1.10）。
 
+### R1.10 R1.8 修复执行（2026-12-10，小主 15:45 点头开修）
+
+**代码修复（4 项，全 TDD 补钉先行）**：
+- **F-07** store-l3.js：fromFile 非 meta 行校验 `['at','session','role','text']` 四键存在，缺则 fail 带行号；toFile 缺 createdAt 抛错（err.cause={layer:'l3',op:'toFile'}）。测试 5c 钉结构校验；5b 前置行改为合法全四键（行号 3 断言保住）。
+- **F-08** store-l0.js：toFileSource 拒收含 `<!-- 上半区 -->`/`<!-- 下半区 -->` 字面量的半区内容（抛错防切错位）；fromFile 钉顺序颠倒用例（测试 8b）。
+- **F-09** store-ledger.js：八键最小类型校验（diary/pearls/import 数组；lint/persona/quota 对象；missCheckNotified null|string），非 null 查型不过 fail；store-config.js：layers 各键必须布尔且只认 l0~l3（未知层/非布尔 fail）。测试 11b/12b。
+- 测试结果：**全家 77/0 绿**（store 17 / lexicon 10 / decay 12 / schema 9+…，新增 8 条）。
+
+**测试补钉（F-04/F-05/F-10/F-11）**：
+- lexicon.test 用例 9：idf 词面构成=text+tag+related 合并计数（tag-only 词 df=2 → idf>0；正文独有词不受别条 tag 抬高）。
+- lexicon.test 用例 10：单字回退路径（生僻串逐字、纯虚词滤空）。
+- decay.test 用例 12：E 随强化重置（40 天后 E<0.1 → 强化次日 E=2^(-1/7) 重新点亮）。
+- schema.test：importance=0.7/0.35 原样通过。
+
+**文档刷新（6 项）**：
+- F-01：docs/10 §2.3、docs/12 §2-2「<2000」→「≤2000」（2000 本身合法）。
+- F-02：docs/11 §4.5 台账形态随实现/定案 H 重写（diary 顶层数组 [{file,at}]、pearls [{diaryFile,memoryIds}]、lint 含 lastReport、waterlineNotified 对象、补 missCheckNotified/persona/quota/import 四键）；§4.6 L1 body=memories[]（定案 G），traces 落盘归属注明 F8 用例设计时定案回填。
+- F-03①：docs/11 五处 `resources/词频.txt` → src/ 同目录（词频.txt+词典.txt 与 lexicon.js 同目录）。
+- F-03②：lexicon.js 头注补口径——算法公式为照抄口径，EN_STOPS/单字虚词两张表**自拟**（原版 EN_STOPS Set+HAN_STOPS 长停用词正则，与本项目「最大匹配+单字虚词过滤」策略配套不同，逐词对表无意义），随测试钉死。
+- F-04：docs/12 §6.1 补词面构成定案（text+tag+related）。
+- F-05：docs/12 §9.1 补 E 起点随强化重置定案。
+- F-06：docs/12 §5.3 补「日粒度一律 UTC」留档（lastReinforcedDay/quota.day 沿用，配额话术 F7 写）。
+- F-10：docs/12 §7.1 importance 行改「clamp 任意 0~1、两档为 description 引导语义」。
+
+**状态**：R1.8 十一项全部闭环 ✅（含 F-01 双签、F-06/F-11 留档+补钉）。
+
+### R1.11 二轮 CR（R1.8 修复复审，2026-12-10）
+
+按小主工程新规「每完成一个环节发起一次三方 review」执行：外部眼睛（subagent）对 92d9a0d 全量 diff 独立复审。
+
+**报告结论：需局部返工**。6 条 finding（P1×3 / P2×3），F-01/03/05/06/07/08/09/10 八项核实通过，测试 77/0 属实。
+
+| Finding | 级 | 内容 | 处置 |
+|---|---|---|---|
+| F2-01 | P1 | docs/11 §4.5 示例 `waterlineNotified` 画成 lint 内嵌键，代码是顶层第八键 | ✅ 已修（提到顶层） |
+| F2-02 | P1 | docs/11 §4.5 `import` 画成对象，代码是数组 | ✅ 已修（[]+元素形状示例） |
+| F2-03 | P1 | lexicon 用例 9 是永真断言（dict 无「卧室」→单字回退 df=0→夹顶值，两种实现输出同为 1），F-04 实际无测试保护 | ✅ 重写：dict 注入加「卧室」、df=2/N=4 精确断言 log(5/3)/log(5/2)≈0.550，假实现（只取 text→顶值 1）必挂 |
+| F2-04 | P2 | store-config layers 键检查 `key in` 走原型链（"toString" 可混过） | ✅ 已修（Object.hasOwn） |
+| F2-05 | P2 | ledger 数组元素不校验（元素级坏数据照收） | ✅ 留档：元素校验归 F5 事务层（store-ledger.js 头注） |
+| F2-06 | P2 | 墓碑口径三处打架：docs/10:141「库内墓碑数组」vs docs/11 §4.6「L1 仅 memories[]（定案 G）」vs docs/12 §14.2「archive 隔离区+轻墓碑」 | ⏳ **预存矛盾，待小主拍板**：哪处是定稿口径（定案 G 只管 traces 不落 L1，墓碑属淘汰机制设计，可能 F8/后续站定案） |
+
+**返工实录**：返工时用例 9 首跑仍挂（idf=1）——根因同 F2-03 描述：dict 注入忘加「卧室」，单字回退 df=0 夹顶值。补 dictWords 后全家 **77/0 绿**。
+
+**教训（R1 F-13 再犯一次）**：一轮 F-02 刷新 §4.5 时改了「键清单」却没逐键对照 `DEFAULT_LEDGER` 原文，两处键形状照旧错；二轮立刻抓住——**改数据形态文档必须开着实现文件逐键抄，不凭记忆**。
+
+**状态**：F2-01~05 闭环 ✅；F2-06 待小主拍板；返工 commit 待推送。
+
+### R1.12 三轮 CR（F2-06 收口复审，2026-12-10）
+
+小主拍板 F2-06 定稿=docs/12 §14.2（轻墓碑+archive）后收口（00d5f34，含 docs/10 三处+docs/11 §4.6 回填，另扫 :79/:145 两处旧口径），外部眼睛复审 9b6eac2+00d5f34。
+
+| Finding | 级 | 内容 | 处置 |
+|---|---|---|---|
+| F3-01 | P2 | 「被取代」留库 vs 进 archive 口径打架：我收口新句写「被取代/淘汰的原文移 archive」，与 §4.5「replaced 留库、replacedBy 翻案链」和 docs/12 §14.1「膨胀来源之一」矛盾 | ✅ 按 CR 推荐①修正：**仅 status=deleted 进 archive，replaced 留库不召回**（docs/11 §4.6+docs/12 §14.2 措辞澄清——本质是把既有定案写宽了，属笔误级） |
+| F3-02 | P3 | docs/10 §3.1 目录清单漏 archive/（及 milestone/、reports/） | ✅ 已补 |
+| F3-03 | P3 | lexicon 用例 9 反证（鳍印 df=1）其实 dict 未注入 → 单字回退 df=0 夹顶 1，碰巧通过、机制不符 | ✅ 反证数组 dictWords 补注入「鳍印/卧室」，df=1 真成立 |
+| F3-04 | P3 | 注释数值笔误 0.550→0.557 | ✅ 已改 |
+
+**核实通过**：F2-01/02 台账八键逐键一致 ✅、F2-03 区分度数学验证成立 ✅、F2-04/05 ✅、F2-06 三档主口径统一+docs/02/04/06（原版分析档）保留原样合理 ✅、回归 77/0 ✅、增量无其他笔误坏链 ✅。
+
+**状态**：F3-01~04 闭环 ✅（c1478bb 已推送）。**R1.8 全链路（初审→修复→二轮→返工→三轮）正式收口**，主线进入 F7（write.js 内部流水）。
+
 ---
 
 ## R2 读写两路径联审（触发条件：F7+F8 完成）
