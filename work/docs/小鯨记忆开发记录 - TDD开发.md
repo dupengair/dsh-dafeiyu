@@ -106,7 +106,7 @@
 | F7 | write 写入引擎（完整版） | §7 | 五步流水全量+双口+配额 | 写路径核心（随 R2 联审，见 2.5 微调提案） |
 | **F8** | **recall 检索注入引擎（完整版）** | §8 | 六步流水+traces+缓存三保留（红→绿 16/16，2026-12-10；词像度公共化 lexicon.js） | **📍评审点 R2**（F7+F8 读写两路径联审） |
 | F9 | distill 第四关 | §10 | 门面+diary/pearl/lint/missCheck 四子模块 | ✅ 完工（红→绿 26/26=14+12，全家回归 150 绿，2026-12-11，1c1dea7+9d14c05；实录见 1.14；讨论稿五疑点小主全按推荐拍板；lint7 弱提案语义=2-gram 跨界噪音现实，真生词挖掘归 V2 沉淀层 #6） |
-| F10 | host.js 文件之手 | §3 | fs 收口+路径总管+错误风格 | 待用例设计 |
+| F10 | host.js 文件之手 | §3 | fs 收口+路径总管+错误风格 | ✅ 完工（红→绿 8/8，全家回归 159 绿，2026-12-11，e669ccc；实录见 1.15；口径修订=同步原子写作废 promise 化；收口 lexicon/import-legacy） |
 | F11 | 壳 index.js 组装 | §1 | apply 四步/dispose/effect 组装（奠基注释保留） | 待用例设计 |
 | F12 | 设置页 | §4 | web.js 路由+client.js 分区+Lint 报告持久化 | 待用例设计 |
 | F13 | 迁移桥+导出导入 | §12~13 | import-legacy.js+export.js | ✅ 完工（红→绿 24/24=12+12，全家回归 124 绿，2026-12-11，0fe5a9e+3ab87b4；实录见 1.13；**抓到 store-common 真 bug**：readFileSync 缺 utf8——真 fs 下 memSig 恒 null、L0 恒 corrupt，假 fs 掩护型，与 R2「假 mock 掩护」同型，已修） |
@@ -490,6 +490,16 @@
 
 **收口**：distill.test.js 26/26；全家 10 文件回归 **150 全绿**。引擎四关卡（write→recall→decay→distill）全部完工，剩壳层 F10→F11→F12→F14。
 
+### 1.15 F10 host.js 红→绿实录（2026-12-11）
+
+> 开章讨论稿两口径小主拍板：①**同步原子写**（设计原稿「promise 化」作废——全链路已同步，fish-memory 同款）；②lexicon/import-legacy 裸 fs **收口**改注入。
+
+- 现状盘点：设计写作时 store-common 未落地；实际架构「注入先行」——store-common 本身全注入。F10 从「全家唯一的手」收敛为：路径总管 paths() / fs 同步包装（readText/writeTextAtomic/rename/remove/mkdirp/exists/readdir）/ 错误统一包装（{layer, op, cause}；ENOENT→null「没写过不算错」）。
+- **收口动作**：lexicon.js 删 node:fs（词频.txt/词典.txt 缺省加载归壳 F11 装配，装表改收行数组/Map/Set，无注入=空表兜底哲学不变）；import-legacy.js 改 io:{exists,readdir,readFile} 注入（rebuild 同步透传 io——首跑漏传被用例 08 抓住，收口动作要过「依赖透传」检查）。
+- 8 用例：paths 全常量+loop/daily/quar/sig 四函数 / writeTextAtomic 真目录无 .tmp 残留 / ENOENT→null / 写失败带层标签（目录被文件占位）/ exists/mkdirp/remove/rename 真冒烟 / **收口 grep 验证** / 换根可移植 / lexicon 行数组注入+空表兜底。
+- 教训两条：①host6 初版用 execSync grep 被沙箱 EPERM 拦——改 node 自身递归扫描（沙箱内不 spawn）；②grep includes('node:fs') 命中注释误报——改查 `from 'node:fs'` import 语句。
+- 收口：host.test 8/8；全家 12 文件回归 **159 全绿**（e669ccc）。
+
 ## 2 定稿区
 
 
@@ -530,6 +540,7 @@
 | D1 目录重排（对齐 docs/11 §6 第六站） | ✅ 2026-12-10 小主提出 CR 前自修：index.js→包根（奠基石）；write/recall/decay/lexicon+词频/词典→src/engine/（词典跟 lexicon 同目录 R1.8 F-03）；store/ 已对齐；schema.js 留 src 根=中立语言层；全家回归 106 绿零破坏 | docs/11 §2/§6 投影已同步（补 schema.js/store-config.js 行，计数 18→20） |
 | F13 迁移桥+导出导入 | ✅ 红→绿（12+12=24，全家回归 124 绿，2026-12-11，0fe5a9e+3ab87b4；实录见 1.13；五发现回写 §12、两发现回写 §13.3、V2 台账 #15 入账、**抓到 store-common 真 bug** readFileSync 缺 utf8——真 fs 下 memSig 恒 null+L0 恒 corrupt，已修） | R3 全量评审兜住（本批不设单点） |
 | F9 distill 第四关 | ✅ 红→绿（14+12=26，全家回归 150 绿，2026-12-11，1c1dea7+9d14c05；实录见 1.14；五疑点小主全按推荐拍板；lint7 弱提案语义；引擎四关卡全完工） | R3 全量评审兜住（本批不设单点） |
+| F10 host.js | ✅ 红→绿（8，全家回归 159 绿，2026-12-11，e669ccc；实录见 1.15；同步原子写作废 promise 化；lexicon/import-legacy 收口） | R3 全量评审兜住（本批不设单点） |
 
 **遗留跟踪**（2026-12-10 小主定：遗留事物计入进度看板，记下来就不怕丢。源头清单=docs/12 §15.1，此处只列**工程开发期挂起的**，随状态更新）：
 
