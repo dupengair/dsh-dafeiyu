@@ -623,3 +623,25 @@
 - **missCheck 触发接线收口**：`sessionState()` 状态组装函数落 index.js——漏写 → reminders 带补写纸条（「壳只递纸条不替大脑做决定」同款哲学）；F12 的 web.js 把它挂到 `/state` 路由即完成「每日首轮」唤起闭环。plug7（漏写提醒+一次性不催二）plug8（昨晚已写→无提醒，用例语义修正：missCheck 只看昨天，写今晚日记不影响判定）。
 - 设计文档 §10.2 补「两套防护模型」对照表+三道锁口诀（小主要求留档）。
 - **F11 正式收案 ✅**（壳 index.js 组装+收案两批，190 用例全家绿）。下一批 F12 web.js+设置页（/state 挂 sessionState、/save、lint 触发路由）。
+
+### 1.18 F12 设置页（web.js + client.js）开章讨论稿（2026-12-11，待批复）
+
+**范围**（docs/12 §4 定稿 + §12.1/§13.1 设置页调用口 + §10.5 sessionState）：web.js 后端路由 `/xiaojing-mem/*`（只做「读状态+转发动作」）+ client.js 前端五分区（总览/Lint/人设/备份/迁移；无记忆列表展示页死规矩）。F11 已备好 sessionState()（missCheck 挂点）。
+
+**路由草案**（全部只读状态或转发，web.js 不碰文件）：
+- `GET /state` → sessionState()（漏写纸条，每日首轮；大脑侧消费）
+- `GET /overview` → 四层条数+水位档+距上次 lint 天数+最近报告路径+freeze 状态
+- `POST /lint` → runLint({trigger:'manual'})
+- `POST /persona/generate` → 人设生成（§9 persona；F12 实现还是挂 V1.5？→ 疑点①）
+- `GET /backup/inspect` + `POST /backup/export` + `POST /backup/import` → exporter 三口（预检/导出/导入）
+- `POST /legacy/import` → importer（旧库导入）
+- `POST /freeze/unfreeze` → 解冻（小主拍板才解）
+- `GET /reports/:file` → 报告原文（设置页展示）
+
+**四个口径疑点（附推荐，待拍板）**：
+1. **人设生成**：推荐 F12 只挂按钮路由+「V1.5 实现」占位返回（人设卡文件在 work/docs 属外部，插件内生成逻辑未设计）——总览区显示「人设：V1.5 上线」。
+2. **client.js 测试深度**：推荐只做「静态结构冒烟」（注册面存在+五分区+无记忆列表死规矩 grep 兜底），前端逻辑不做单测（fish-memory 同款口径）。
+3. **web.js 测试**：推荐逐路由红→绿（supertest 式直调 handler，不起真端口）+ 一条「/state 递纸条」端到端。
+4. **「距上次 Lint 已 xx 天」口径**：推荐台账 lint.lastRunAt 与 nowClock 差值向上取整天数；从未跑过 → 显示「从未巡检」。
+
+**批复**：（待小主）
