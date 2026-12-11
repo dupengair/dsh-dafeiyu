@@ -645,3 +645,17 @@
 4. **「距上次 Lint 已 xx 天」口径**：推荐台账 lint.lastRunAt 与 nowClock 差值向上取整天数；从未跑过 → 显示「从未巡检」。
 
 **批复**：（2026-12-11 小主）「按上面所述，讨论稿先落文档哈」——四疑点**全按推荐定案**：①人设按钮=V1.5 占位路由；②client.js 静态结构冒烟+无记忆列表死规矩 grep 兜底；③web.js 逐路由红→绿（直调 handler）+/state 递纸条端到端；④距上次 lint 天数=lastRunAt 向上取整，从未跑过显示「从未巡检」。
+
+### 1.19 F12 设置页（2026-12-11 16:14 收口，7902984，全家 15 文件 204 绿）
+
+红→绿实录：web.test.js 10 用例 + client.test.js 4 用例，首跑 2 fail（文件不存在）→ 实现后 11/14，三红逐修：
+
+1. **c2 死规矩断言误伤注释**——「无记忆列表」grep 兜底打中 client.js 注释自身。定案：断言改查行为痕迹（`mem-list` 元素、`/memories` 数据调用）而非字面词。
+2. **w3 daysSinceLint 负天数**——rig 的 FIXED 时钟在真实时钟未来，Math.ceil(负差)=-1。修 web.js：`Math.max(0, Math.ceil(diff))`（同刻/未来 → 0，还没满一天）；index.js 装配 `createWeb(api, { now: nowClock })` 注入制口径统一。
+3. **w7 空目录语义拍板（实现期发现 3）**——importLegacy 空目录原返回 `ok:true imported:0`（静默成功）；设置页交互要明确提示，定案 `ok:false, reason:'未找到旧库文件（ws_*.json）'`，F13 用例 12 同步改断言（ok:false + 不写库）。动引擎行为已留痕本节。
+
+**web.js 路由面（7 条）**：GET /state（sessionState 透传=missCheck 挂点）· GET /overview（四层条数 l0=persona 有无/l1=记忆数/l2=diary 篇数/l3=0 壳未接旁听 + 水位档 ok/soft/hard + daysSinceLint（Math.max(0,ceil)）+ lastReport + freeze 状态来自 sc.status 四层扫描）· POST /lint · POST /backup/export · POST /backup/import · POST /legacy/import · POST /freeze/unfreeze · GET /reports/:file（文件名清洗防目录穿越）· POST /persona/generate（V1.5 占位）。原则守住：只读状态+转发动作，web.js 不碰文件（读报告走 host.readText）。
+
+**client.js 五分区**：总览/Lint（立即巡检+最近报告+打开所在目录）/人设（V1.5 占位）/备份（导出+导入「融合不删除」说明）/迁移（旧库导入）；死规矩：无记忆列表展示页。
+
+**lint.js 台账补 lastReport**（§4.3 原定稿要求，设置页常驻展示依赖）。
