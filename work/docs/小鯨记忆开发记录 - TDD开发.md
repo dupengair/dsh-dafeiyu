@@ -617,3 +617,9 @@
 - **工程理念（小主金句，m03486）**：「基础活动做扎实（讨论与编码过程），标准动作做标准（评审、review 等关键环节）」——review 是标准动作，宁缺勿滥但不可缺失，milestone 卡点防碎片化。
 - **执行载体（开放项）**：首选 claude code 外部 agent；若 DSH 本身多 agent 能力支持不同 agent 配置不同模型，可改用 DSH 原生——到 F5 里程碑前调研定。
 - 台账联动：V2 台账 #12 屏保自动化维护调度器（小主同日构想，心跳插件后 V1.5）→ docs/11 §7.2。
+
+**F11 收案（2026-12-11 15:58，ef30797，全家 190 绿）**：
+- **#16 双写落地**（8941ec7）：diary.js 正本 `io.writeAtomic(diaryDir/file)` 先行+镜像 `writeGuarded('l2')` 照旧（返回带 mirror 标记，镜像失败宽容照记台账）；lint 第五成员「日记清点」入列（diaryIssues missing/unreadable，diaryIo 注入制缺省跳过）；index.js 装配 diaryDir+真 io 三件套。8 新用例红→绿（diary1/3/3b/6/7/8+lint9/10/11）。路上真 bug：装配 io.writeAtomic 里 `path.dirname` 手滑用了未导入的 `path` → 正本静默失败，被 plug4 端到端冒烟当场抓住（mock 永远测不出真装配，再+1）；另确认 writeTextAtomic 自含 mkdirp，正本首篇不炸目录。
+- **missCheck 触发接线收口**：`sessionState()` 状态组装函数落 index.js——漏写 → reminders 带补写纸条（「壳只递纸条不替大脑做决定」同款哲学）；F12 的 web.js 把它挂到 `/state` 路由即完成「每日首轮」唤起闭环。plug7（漏写提醒+一次性不催二）plug8（昨晚已写→无提醒，用例语义修正：missCheck 只看昨天，写今晚日记不影响判定）。
+- 设计文档 §10.2 补「两套防护模型」对照表+三道锁口诀（小主要求留档）。
+- **F11 正式收案 ✅**（壳 index.js 组装+收案两批，190 用例全家绿）。下一批 F12 web.js+设置页（/state 挂 sessionState、/save、lint 触发路由）。
