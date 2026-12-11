@@ -105,7 +105,7 @@
 | F6 | 台账 | §11（遗留 #4） | ~~独立功能点~~ 并入 F4（store-ledger.js 格式+缺键补默认；写走 writeGuarded 归 F5） | ✅ #4 已拍板（1.8 疑点 H） |
 | F7 | write 写入引擎（完整版） | §7 | 五步流水全量+双口+配额 | 写路径核心（随 R2 联审，见 2.5 微调提案） |
 | **F8** | **recall 检索注入引擎（完整版）** | §8 | 六步流水+traces+缓存三保留（红→绿 16/16，2026-12-10；词像度公共化 lexicon.js） | **📍评审点 R2**（F7+F8 读写两路径联审） |
-| F9 | distill 第四关 | §10 | 门面+diary/pearl/lint/missCheck 四子模块 | 待用例设计 |
+| F9 | distill 第四关 | §10 | 门面+diary/pearl/lint/missCheck 四子模块 | ✅ 完工（红→绿 26/26=14+12，全家回归 150 绿，2026-12-11，1c1dea7+9d14c05；实录见 1.14；讨论稿五疑点小主全按推荐拍板；lint7 弱提案语义=2-gram 跨界噪音现实，真生词挖掘归 V2 沉淀层 #6） |
 | F10 | host.js 文件之手 | §3 | fs 收口+路径总管+错误风格 | 待用例设计 |
 | F11 | 壳 index.js 组装 | §1 | apply 四步/dispose/effect 组装（奠基注释保留） | 待用例设计 |
 | F12 | 设置页 | §4 | web.js 路由+client.js 分区+Lint 报告持久化 | 待用例设计 |
@@ -468,7 +468,30 @@
 
 ---
 
+### 1.14 F9 distill 第四关 红→绿实录（2026-12-11，两批一档）
+
+> 开章讨论稿五疑点小主全按推荐拍板（晚安词表/同日拒绝第二篇/水位硬线不冻结/freeze 只归体检损坏/missCheck 看日期不看内容）——定稿开红。
+
+**A 批 diary+pearl+晚安闸（14 用例，1c1dea7）**：
+- onGoodnightSignal：词表（晚安/睡了/安了/好梦，短词 ≤8 字闸 + good night/goodnight）∧ isLast（本轮最后一句）∧ 台账当天无 diary → true；「晚上见/回聊」半场告别不触发（词表不含，11-21 定稿落实现）。
+- createDiary：文件名 `<yyyy-mm-ddTHH_mm_ss-日记>.md`（stampLocal 本地时区，nowClock 注入）；content 原样不拼模板（日记格式自由，保持现状）；同日已写→already-written 拒绝第二篇；落盘失败→不记台账不骗成功；走 writeGuarded('l2') 全套保险。
+- createPearl：**时序硬约束**——台账无当天 diary 记录→拒绝（防「捡了珍珠忘了写日记」）；一篇只捡一次（按 diaryFile already-pearled）；>3 颗→too-many；ids=addMemory 返回真 id，台账 pearls 记 {at, diaryFile, ids}。
+- 调试小坑两条（都不值一档，留教训）：pearl 为 async 测试漏 await（假绿风险）；pearl1 用例残留旧 ids 接口口径。
+
+**B 批 missCheck+lint+门面（12 用例，9d14c05）**：
+- createMissCheck：昨天=now−1 天本地日期；漏写→{漏写:true}+台账 missCheckNotified=day（一次性标记）；已标记/已补写→false（**不催第二次**是死规矩）。
+- createLint（四成员固定顺序 waterline→tag→check→pearlCheck，sections 数组断言锁顺序）：
+  - 水位三档：ok/<200、soft/≥200、hard/≥500——hard 只报告标红+台账 lint.waterline 记账+提醒，**不冻结写入**（疑点3：水位高=该收拾，不是数据危险；冻结语义只归数据安全）；
+  - freeze 只由体检发现层损坏触发：freezeLayer(l,'lint-体检发现损坏')；水位/tag/珍珠核对永不 freeze；
+  - tag 提案：2-gram 提词频次排序截 10，**只列不改词典**（小主是法官）。lint7 口径修正：中文无分词，2-gram 有跨界碎 gram（「虾皮和冻干」→「皮和」），V1 定位弱提案（生词出现在提案即可，断言 includes('冻干')），真生词挖掘归 V2 沉淀层（docs/11 #6）——测试与实现注释双向写明；
+  - 珍珠核对：pearls 里 id 不在活跃库（replaced/丢失）→pearlCheck.missing 列出待小主定夺；
+  - 报告落 reports/lint-<stampLocal>.md+台账 lint.lastRunAt。
+- 门面 distill.js：createDistill(deps) 组装五成员+makeDiaryTool（description 写死「先与小主确认今晚记哪段再动笔」——写前确认是流程约定不设代码拦截，§10.6-2）。
+
+**收口**：distill.test.js 26/26；全家 10 文件回归 **150 全绿**。引擎四关卡（write→recall→decay→distill）全部完工，剩壳层 F10→F11→F12→F14。
+
 ## 2 定稿区
+
 
 > 按三站对齐：2.1=第一站总览，2.2=第二站进度与粒度，2.3=第三站功能点 A。
 
@@ -506,6 +529,7 @@
 | F8 recall 检索注入引擎 | ✅ 红→绿（16/16，全家回归 106 绿，2026-12-10；疑点 U 词像度公共化→lexicon.js 导出 similarity/lengthRatio，write 改引 13/13 回归不破） | 小主过目定稿 → CR（随 R2） |
 | D1 目录重排（对齐 docs/11 §6 第六站） | ✅ 2026-12-10 小主提出 CR 前自修：index.js→包根（奠基石）；write/recall/decay/lexicon+词频/词典→src/engine/（词典跟 lexicon 同目录 R1.8 F-03）；store/ 已对齐；schema.js 留 src 根=中立语言层；全家回归 106 绿零破坏 | docs/11 §2/§6 投影已同步（补 schema.js/store-config.js 行，计数 18→20） |
 | F13 迁移桥+导出导入 | ✅ 红→绿（12+12=24，全家回归 124 绿，2026-12-11，0fe5a9e+3ab87b4；实录见 1.13；五发现回写 §12、两发现回写 §13.3、V2 台账 #15 入账、**抓到 store-common 真 bug** readFileSync 缺 utf8——真 fs 下 memSig 恒 null+L0 恒 corrupt，已修） | R3 全量评审兜住（本批不设单点） |
+| F9 distill 第四关 | ✅ 红→绿（14+12=26，全家回归 150 绿，2026-12-11，1c1dea7+9d14c05；实录见 1.14；五疑点小主全按推荐拍板；lint7 弱提案语义；引擎四关卡全完工） | R3 全量评审兜住（本批不设单点） |
 
 **遗留跟踪**（2026-12-10 小主定：遗留事物计入进度看板，记下来就不怕丢。源头清单=docs/12 §15.1，此处只列**工程开发期挂起的**，随状态更新）：
 
