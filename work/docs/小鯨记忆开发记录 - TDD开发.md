@@ -472,8 +472,6 @@
 - 实现期发现 2 条（小主批复补入设计文档，见 §13.3-⑤⑥）：merge 吸收计数口径（reinforced→absorbed，new/superseded→added）；全层 replace 时台账随包恢复+旧台账留底根 quar/。
 - 全家回归：十文件 124 用例全绿。
 
----
-
 ### 1.14 F9 distill 第四关 红→绿实录（2026-12-11，两批一档）
 
 > **开章讨论稿与批复（2026-12-12 补录；本批讨论稿曾发会话、批复口头未落档）**
@@ -515,6 +513,24 @@
 - 8 用例：paths 全常量+loop/daily/quar/sig 四函数 / writeTextAtomic 真目录无 .tmp 残留 / ENOENT→null / 写失败带层标签（目录被文件占位）/ exists/mkdirp/remove/rename 真冒烟 / **收口 grep 验证** / 换根可移植 / lexicon 行数组注入+空表兜底。
 - 教训两条：①host6 初版用 execSync grep 被沙箱 EPERM 拦——改 node 自身递归扫描（沙箱内不 spawn）；②grep includes('node:fs') 命中注释误报——改查 `from 'node:fs'` import 语句。
 - 收口：host.test 8/8；全家 12 文件回归 **159 全绿**（e669ccc）。
+
+---
+
+### 1.16 F11 壳 index.js 组装 开章讨论稿（2026-12-12，待批复）
+
+> 流程新规首批次：讨论稿先行落档，批复后动工。
+
+**范围**：src/index.js——把四引擎+安全基座+词表真数据源+工具注册接成一台整机（docs/12 §2 组装总控；host.js 提供 fs 与 paths；web.js/client.js 归 F12）。
+
+**装配草案**：`createPlugin({ DATA_DIR, nowClock, lexiconFiles, tagSession })` 单入口——host(root) → 词表装配（host.readText 读词频.txt/词典.txt → 行数组喂 createLexicon，读不到=空表兜底）→ store-common(host fs 注入) → store-l0~l3/ledger → write.addMemory 写入门 → decay 现算 → recall → distill 四成员 → 返回 {remember 工具, diary 工具, onNewDayCheck, runLint, inspectLegacy/importLegacy/exportZip/importZip, recallForRender, decay 摸底}。
+
+**四个口径疑点（附推荐，待拍板）**：
+1. **词表文件放哪**：推荐**随插件资源**（src/engine/词频.txt、词典.txt，打包随插件走；DATA_DIR 只放用户数据）——fish-memory 词频.txt 同款放法；读不到=空表兜底（lexicon 哲学已支持）。
+2. **onGoodnightSignal 接线**：推荐**壳不拦截消息**——信号函数作为门面导出仅供大脑侧 prompt 约定与测试使用；真正闸门=write_diary 工具内检查（台账当天已有→拒）+工具 description 写死流程约定（§10.6-2 已定「不设代码拦截」，此处只是落地确认）。
+3. **remember 工具参数面**：推荐照 F7 定稿 `{text, importance?, emotion?, factKey?}`——tag 由壳注入当前会话名（tagSession），工具口不暴露 related/recordedAt（迁移桥专用，防日常写入走后门）。
+4. **F11 测试深度**：推荐「装配冒烟」——真 tmp 目录一条小端到端（写入 2 条→检索命中→晚安日记→珍珠→lint→导出→清空→导入还原），逐依赖 spy 断言接线正确；完整冒烟留 F14。
+
+**批复**：（待小主）
 
 ## 2 定稿区
 
