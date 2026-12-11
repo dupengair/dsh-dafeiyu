@@ -535,6 +535,23 @@
 ---
 
 
+### 1.17 F11 壳 index.js 组装（2026-12-12 14:43 收口，b21fe4b，全家 182 绿）
+
+红→绿实录：装配冒烟 6 用例首跑 3 红，暴露**六处集成缝隙**（全为真接线价值，与 F13 的 utf8 bug 同型）：
+
+1. **import-legacy 非默认导出**——`createImportLegacy` 具名导出，index 默认导入炸（编译期即中）。
+2. **now 口径分裂**——store-common 的 now=Date（stampOf 直接 getFullYear），引擎=毫秒；壳层分别注入（docs/11 §0.3 补注：两条口径并存）。
+3. **词表缺 getMemories → 检索全哑**——createLexicon 三把尺的库 IDF 需要 getMemories 现算，缺省时 s=idf×speechRarity 恒 0→C=0 全拦 hard_gate。装配顺序改为 sc→getMemories→lexicon→write。trace 取证当场指出 rows 全 hard_gate，Test 立功。
+4. **pearl 参数名 {content} vs addMemory {text}**（F7/F9 接口缝）——mock addMemory 曾掩护；真接线 normalize 拒收。pearl.js 改传 text，distill.test pearl2 同步。
+5. **lint 的 lexicon 语义=词典词数组**（非词表对象）+ `m.content` 旧名 → 组装配 `toLines(dictText)`，lint.js 读 `m.text ?? m.content`；体检改**逐层** checkIntegrity(l)×4（mock 用例同步：order 断言 4 次 check；lint6 只 l1 损坏）。
+6. **export 空层炸打包**——未写过的层无 main.md，exportZip 直接 ENOENT。补 existsSync 容错：空层跳过、manifest 记 -1（「宁可清单不漂亮不撒谎」）。
+
+装配要点（docs/12 §2 落地）：`createPlugin({DATA_DIR, nowClock, tagSession, expander, rng, lexiconTexts})` 单入口；host 增设 `fs` api 导出（原生 fs 供注入制模块用，壳外模块仍不许裸 import）；expanderBatch 批量扩词在壳层组装（write 只有单条 enrich）；diary 工具口=tools[1]；onGoodnightSignal(text, isLast) 双参。
+
+**遗留发现 #16（待小主定夺，不阻塞）**：diary 落盘走 writeGuarded('l2') → l2 层主文件单文件，**每篇覆盖上一篇**——「文件名 <时间戳>-日记.md」只活在台账与返回值，历史日记内容不保留。这是层模型（每层一个 main 文件）与日记直觉（一篇一文件）的真实冲突：a) 接受现状（V1 不回读旧日记，台账留名）b) 日记另立目录 `diary/`（层模型加特例）。建议 V1 接受现状+挂 V2 清单，待小主批。
+
+**批复**：（待小主）
+
 ## 2 定稿区
 
 > 按三站对齐：2.1=第一站总览，2.2=第二站进度与粒度，2.3=第三站功能点 A。
