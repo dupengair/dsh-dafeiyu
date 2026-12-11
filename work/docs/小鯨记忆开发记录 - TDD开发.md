@@ -109,7 +109,7 @@
 | F10 | host.js 文件之手 | §3 | fs 收口+路径总管+错误风格 | 待用例设计 |
 | F11 | 壳 index.js 组装 | §1 | apply 四步/dispose/effect 组装（奠基注释保留） | 待用例设计 |
 | F12 | 设置页 | §4 | web.js 路由+client.js 分区+Lint 报告持久化 | 待用例设计 |
-| F13 | 迁移桥+导出导入 | §12~13 | import-legacy.js+export.js | 待用例设计（复用 R1 已审组件） |
+| F13 | 迁移桥+导出导入 | §12~13 | import-legacy.js+export.js | ✅ 完工（红→绿 24/24=12+12，全家回归 124 绿，2026-12-11，0fe5a9e+3ab87b4；实录见 1.13；**抓到 store-common 真 bug**：readFileSync 缺 utf8——真 fs 下 memSig 恒 null、L0 恒 corrupt，假 fs 掩护型，与 R2「假 mock 掩护」同型，已修） |
 | **F14** | **真环境冒烟+收官** | 需求验收线 | 真机挂载验证+验收线五条逐条核+清单全绿销账 | **📍评审点 R3**（全量集成评审，收官关） |
 
 依赖提示：F1 是全家地基；F2/F3 只依赖 F1；F4 依赖 F1；F5 依赖 F4+（内存 mock 版 F10 可先行）；F7~F9 依赖 F1 ~ F5；F10 ~ F13 最后（F10 亦可提前做内存 mock 版服务单测）。
@@ -451,6 +451,21 @@
 4. **normalize 恒自生成 id**（防碰撞设计，不保留传入 id）——测试 rig 覆盖回可读名；
 5. **单字切分陷阱**：同构测试文本词像度会误触 0.80 去重——多条并用例的文本要刻意差异化（用例 8 用 甲乙/子丑/站N号 构词，交集 4/7≈0.57）。
 
+### 1.13 F13 迁移桥+导出导入 红→绿实录（2026-12-11，两批一档）
+
+> 编号勘误：开发会话中曾按「F9-A/F9-B」称呼本批次，与路线图冲突——路线图 F9=distill、**F13=迁移桥+导出导入**，文档一律按 F13 落（小主 2026-12-11 确认落档优先）。
+
+**A 批 import-legacy（§12，12 用例，0fe5a9e）**
+- 用例：探测零写入/时间容错三态（数字毫秒→ISO、ISO 原样、null→兜底导入时刻）/importance 分层（≥1 stable_profile）/同一门幂等（重复导入不翻倍）/traces·deleted·policy 不搬/批量扩词一轮（skipEnrich 旁路+落库走 writeGuarded 同一门）/台账 import 一笔/quota 快照恢复。
+- 实现期发现 5 条（小主批复：回写设计文档+设计真空入台账，均已落）：
+  1. 时间映射改容错三态（原设计「毫秒→ISO」基于旧版假设，实测现版旧库已是 ISO）；2. normalize 透传 validFrom/recordedAt（旧记忆衰减语义不被导入日抹平）；3. enrich 抢跑→addMemory 加 `{skipEnrich:true}` 旁路（门同一道，只关批量扩词一步）；4. normalize 透传 related 数组；5. **设计真空**：at:null 条目 decay 会 NaN→V1 兜底导入时刻，**V2 台账 #15**（无时间戳记忆的鲜活度口径）。
+
+**B 批 export（§13，12 用例 E-01~E-12，3ab87b4）**
+- 用例：打包完整（四层 md.gz+sig.gz+ledger.json.gz+manifest）/manifest 身份证（版本/时间/层条数/逐文件 sha256）/milestone·reports 白名单外不进包/inspectZip 预检（缺失·身份不对·篡改→**整包拒收不挑层**）/replace quarantine 留底=导入前原样+唯一门覆盖/merge 仅条目层 L1（逐条投喂 addMemory 同一门，吸收判定归 write 单一实现）/层级勾选只动勾选层/文档层 merge 明确拒绝。
+- **真 bug（E-12 红抓获，本批最大战果）**：store-common 五处 `readFileSync` 缺 `'utf8'`——单测假 fs 返回字符串全绿，**真 fs 返回 Buffer：parseSig(Buffer) 恒败→memSig 恒 null→判定恒「对不上」→L0 恒「实锤损坏」→每次写入都白跑恢复链**。修复=五处补 utf8（readRaw/selfCheck/sig 读/留底读），调试脚本验证 write/checkIntegrity 全 ok。性质与 R2「假 mock 掩护 current() 返回」同型：**测试替身遮蔽序列化行为**——后续批次凡涉真 fs 的用例保持真实读写。
+- 实现期发现 2 条（小主批复补入设计文档，见 §13.3-⑤⑥）：merge 吸收计数口径（reinforced→absorbed，new/superseded→added）；全层 replace 时台账随包恢复+旧台账留底根 quar/。
+- 全家回归：十文件 124 用例全绿。
+
 ---
 
 ## 2 定稿区
@@ -490,6 +505,7 @@
 | F7 write 写入引擎 | ✅ 红→绿（13/13，全家回归 90 绿，2026-12-10） | 小主过目定稿 → CR |
 | F8 recall 检索注入引擎 | ✅ 红→绿（16/16，全家回归 106 绿，2026-12-10；疑点 U 词像度公共化→lexicon.js 导出 similarity/lengthRatio，write 改引 13/13 回归不破） | 小主过目定稿 → CR（随 R2） |
 | D1 目录重排（对齐 docs/11 §6 第六站） | ✅ 2026-12-10 小主提出 CR 前自修：index.js→包根（奠基石）；write/recall/decay/lexicon+词频/词典→src/engine/（词典跟 lexicon 同目录 R1.8 F-03）；store/ 已对齐；schema.js 留 src 根=中立语言层；全家回归 106 绿零破坏 | docs/11 §2/§6 投影已同步（补 schema.js/store-config.js 行，计数 18→20） |
+| F13 迁移桥+导出导入 | ✅ 红→绿（12+12=24，全家回归 124 绿，2026-12-11，0fe5a9e+3ab87b4；实录见 1.13；五发现回写 §12、两发现回写 §13.3、V2 台账 #15 入账、**抓到 store-common 真 bug** readFileSync 缺 utf8——真 fs 下 memSig 恒 null+L0 恒 corrupt，已修） | R3 全量评审兜住（本批不设单点） |
 
 **遗留跟踪**（2026-12-10 小主定：遗留事物计入进度看板，记下来就不怕丢。源头清单=docs/12 §15.1，此处只列**工程开发期挂起的**，随状态更新）：
 
