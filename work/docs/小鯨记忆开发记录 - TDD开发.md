@@ -1,27 +1,4 @@
-﻿### 1.10 R1 评审方法论草案（2026-12-09，小鯨草拟；小主三点裁决后已并入《review规范》，本节留档）
-
-> **状态：已并入** `work/docs/小鯨记忆开发记录 - CR 规范.md`（2026-12-09 小主裁决：P0~P2 全双签 / 材料扩全链路六件套 / 过程按本草案核心思路；文档由小主定名「CR 规范」）。以下为原草案。
-
-**一、评审目标（R1 特化）**：store-common 是安全基座——评审重点不是代码风格，是「实现与设计的一致性 + 安全机制边界盲区」。
-
-**二、评审维度（五维）**：
-1. 设计一致性：实现与 docs/12 §11 逐条对照（六接口签名、writeGuarded 六步顺序、判定表三行、恢复链倒序+只写主文件、熔断 2 次、freeze 粒度=层）；
-2. 安全性：原子性（任何路径无半截文件）、恢复不动备份池原则、损坏场景推演、并发盲区（无锁多层写）；
-3. 测试质量：12 用例 vs 判定表覆盖完整性、断言强度（不许只测 happy path）、mock 语义保真（假 fs 的 rename 是否真原子语义）；
-4. 边界健壮性：空库、sig 丢失、备份池全坏、路径不存在、权限错误；
-5. 验收线符合性：迁移安全五条红线逐条核对。
-
-**三、评审输入包**：任务书（角色/范围/维度/产出格式/禁止事项：只读、不改码、不跑命令）+ docs/12 §11 全文 + src/stores/store-common.js + tests/store-common.test.js + 台账 F5 完成记录；开头声明「实施方是小鯨，你是外部眼睛——评审对象是代码不是人」。
-
-**四、产出格式（结构化）**：每条发现=编号/严重级（P0 违反设计或安全缺陷、P1 潜在 bug、P2 改进建议）/位置（文件:行）/描述/设计依据/建议修复；末尾=整体结论（通过/有条件通过/不通过）+覆盖声明（看了哪些、没看哪些）。硬规矩：不确定标「待确认」不许编；每条必须挂具体行号或用例号，禁止泛泛而谈。
-
-**五、小鯨这道门（指挥官流程）**：①我拟评审包+prompt → 小主过目 → 放行；②cc 产出 → 我逐条表态（同意/不同意+理由/知晓但 V2 处理）→ 处置表；③P0 必修、P1 双签定、P2 择优；④修复后回归全绿 → 处置表+评审原稿落档 → R1 关闭。
-
-**六、成本控制**：首轮全材料+全维度一次过（glm-5.4 1M 上下文吃得下），发现多的维度 --resume 追问 1~2 轮深挖——避免碎片化多轮。
-
-**七、防泄漏边界**：材料只含本功能点代码+设计文档，不含凭据与私人对话。
-# 小鯨记忆开发记录 - TDD 开发讨论
-
+﻿
 > 2026-12-07 开卷。工程流程第四环节「代码开发」的先导讨论：TDD 开发过程怎么走。
 > 格式沿例：0 讨论路线 / 1 讨论过程（原字）/ 2 定稿区。
 > 讨论充分后归纳输出正式文档 `小鯨记忆/docs/13_TDD开发.md`。
@@ -373,6 +350,29 @@
 - **提交**：记忆仓 e337207（src+tests 两文件）已推 GitHub；工作区仓蓝图更新另推。
 - 疑点 N 落地形态：daily 快照=旧内容（每日首次写时保全昨晚状态），文件名 `daily/<层>.<yyyyMMdd>.bak`+伴随 sig，与 loop 同构。
 
+### 1.10b R1 评审方法论草案（2026-12-09，小鯨草拟；小主三点裁决后已并入《review规范》，本节留档）
+
+> **状态：已并入** `work/docs/小鯨记忆开发记录 - CR 规范.md`（2026-12-09 小主裁决：P0~P2 全双签 / 材料扩全链路六件套 / 过程按本草案核心思路；文档由小主定名「CR 规范」）。以下为原草案。
+
+**一、评审目标（R1 特化）**：store-common 是安全基座——评审重点不是代码风格，是「实现与设计的一致性 + 安全机制边界盲区」。
+
+**二、评审维度（五维）**：
+1. 设计一致性：实现与 docs/12 §11 逐条对照（六接口签名、writeGuarded 六步顺序、判定表三行、恢复链倒序+只写主文件、熔断 2 次、freeze 粒度=层）；
+2. 安全性：原子性（任何路径无半截文件）、恢复不动备份池原则、损坏场景推演、并发盲区（无锁多层写）；
+3. 测试质量：12 用例 vs 判定表覆盖完整性、断言强度（不许只测 happy path）、mock 语义保真（假 fs 的 rename 是否真原子语义）；
+4. 边界健壮性：空库、sig 丢失、备份池全坏、路径不存在、权限错误；
+5. 验收线符合性：迁移安全五条红线逐条核对。
+
+**三、评审输入包**：任务书（角色/范围/维度/产出格式/禁止事项：只读、不改码、不跑命令）+ docs/12 §11 全文 + src/stores/store-common.js + tests/store-common.test.js + 台账 F5 完成记录；开头声明「实施方是小鯨，你是外部眼睛——评审对象是代码不是人」。
+
+**四、产出格式（结构化）**：每条发现=编号/严重级（P0 违反设计或安全缺陷、P1 潜在 bug、P2 改进建议）/位置（文件:行）/描述/设计依据/建议修复；末尾=整体结论（通过/有条件通过/不通过）+覆盖声明（看了哪些、没看哪些）。硬规矩：不确定标「待确认」不许编；每条必须挂具体行号或用例号，禁止泛泛而谈。
+
+**五、小鯨这道门（指挥官流程）**：①我拟评审包+prompt → 小主过目 → 放行；②cc 产出 → 我逐条表态（同意/不同意+理由/知晓但 V2 处理）→ 处置表；③P0 必修、P1 双签定、P2 择优；④修复后回归全绿 → 处置表+评审原稿落档 → R1 关闭。
+
+**六、成本控制**：首轮全材料+全维度一次过（glm-5.4 1M 上下文吃得下），发现多的维度 --resume 追问 1~2 轮深挖——避免碎片化多轮。
+
+**七、防泄漏边界**：材料只含本功能点代码+设计文档，不含凭据与私人对话。
+
 ### 1.11 F7 开章讨论稿（2026-12-10，待小主对齐——红前关卡）
 
 **范围**（docs/12 §7.1~7.4）：write 写入引擎完整版——双口（makeRememberTool 工具口+addMemory 内部口）汇入同一条五步流水（normalize→dedupe→supersede→store→enrich）+配额计数+遗留 #2 emotion 自评口径落地（§7.4 表写进工具 description）。**范围外**：recall/distill 消费端、真 fs（writeGuarded 用注入 mock）、设置页。
@@ -514,7 +514,7 @@
 - 教训两条：①host6 初版用 execSync grep 被沙箱 EPERM 拦——改 node 自身递归扫描（沙箱内不 spawn）；②grep includes('node:fs') 命中注释误报——改查 `from 'node:fs'` import 语句。
 - 收口：host.test 8/8；全家 12 文件回归 **159 全绿**（e669ccc）。
 
-### 1.16 F11 壳 index.js 组装 开章讨论稿（2026-12-12，待批复）
+### 1.16 F11 壳 index.js 组装 开章讨论稿（2026-12-11，已批复）
 
 > 流程新规首批次：讨论稿先行落档，批复后动工。
 
@@ -528,9 +528,9 @@
 3. **remember 工具参数面**：推荐照 F7 定稿 `{text, importance?, emotion?, factKey?}`——tag 由壳注入当前会话名（tagSession），工具口不暴露 related/recordedAt（迁移桥专用，防日常写入走后门）。
 4. **F11 测试深度**：推荐「装配冒烟」——真 tmp 目录一条小端到端（写入 2 条→检索命中→晚安日记→珍珠→lint→导出→清空→导入还原），逐依赖 spy 断言接线正确；完整冒烟留 F14。
 
-**批复**：（2026-12-12 小主）「没问题，小鲸开动吧」——四疑点**全按推荐定案**：①词表随插件资源（src/engine/，DATA_DIR 只放用户数据）；②壳不拦截消息，闸门在 write_diary 工具内；③工具口参数面照 F7 定稿，related/recordedAt 不暴露；④F11=装配冒烟（真 tmp 小端到端+spy 断言），完整冒烟留 F14。
+**批复**：（2026-12-11 小主）「没问题，小鲸开动吧」——四疑点**全按推荐定案**：①词表随插件资源（src/engine/，DATA_DIR 只放用户数据）；②壳不拦截消息，闸门在 write_diary 工具内；③工具口参数面照 F7 定稿，related/recordedAt 不暴露；④F11=装配冒烟（真 tmp 小端到端+spy 断言），完整冒烟留 F14。
 
-### 1.17 F11 壳 index.js 组装（2026-12-12 14:43 收口，b21fe4b，全家 182 绿）
+### 1.17 F11 壳 index.js 组装（2026-12-11 14:43 收口，b21fe4b，全家 182 绿）
 
 红→绿实录：装配冒烟 6 用例首跑 3 红，暴露**六处集成缝隙**（全为真接线价值，与 F13 的 utf8 bug 同型）：
 
@@ -554,6 +554,42 @@
 ---
 
 
+
+### 1.18 F12 设置页（web.js + client.js）开章讨论稿（2026-12-11，待批复）
+
+**范围**（docs/12 §4 定稿 + §12.1/§13.1 设置页调用口 + §10.5 sessionState）：web.js 后端路由 `/xiaojing-mem/*`（只做「读状态+转发动作」）+ client.js 前端五分区（总览/Lint/人设/备份/迁移；无记忆列表展示页死规矩）。F11 已备好 sessionState()（missCheck 挂点）。
+
+**路由草案**（全部只读状态或转发，web.js 不碰文件）：
+- `GET /state` → sessionState()（漏写纸条，每日首轮；大脑侧消费）
+- `GET /overview` → 四层条数+水位档+距上次 lint 天数+最近报告路径+freeze 状态
+- `POST /lint` → runLint({trigger:'manual'})
+- `POST /persona/generate` → 人设生成（§9 persona；F12 实现还是挂 V1.5？→ 疑点①）
+- `GET /backup/inspect` + `POST /backup/export` + `POST /backup/import` → exporter 三口（预检/导出/导入）
+- `POST /legacy/import` → importer（旧库导入）
+- `POST /freeze/unfreeze` → 解冻（小主拍板才解）
+- `GET /reports/:file` → 报告原文（设置页展示）
+
+**四个口径疑点（附推荐，待拍板）**：
+1. **人设生成**：推荐 F12 只挂按钮路由+「V1.5 实现」占位返回（人设卡文件在 work/docs 属外部，插件内生成逻辑未设计）——总览区显示「人设：V1.5 上线」。
+2. **client.js 测试深度**：推荐只做「静态结构冒烟」（注册面存在+五分区+无记忆列表死规矩 grep 兜底），前端逻辑不做单测（fish-memory 同款口径）。
+3. **web.js 测试**：推荐逐路由红→绿（supertest 式直调 handler，不起真端口）+ 一条「/state 递纸条」端到端。
+4. **「距上次 Lint 已 xx 天」口径**：推荐台账 lint.lastRunAt 与 nowClock 差值向上取整天数；从未跑过 → 显示「从未巡检」。
+
+**批复**：（2026-12-11 小主）「按上面所述，讨论稿先落文档哈」——四疑点**全按推荐定案**：①人设按钮=V1.5 占位路由；②client.js 静态结构冒烟+无记忆列表死规矩 grep 兜底；③web.js 逐路由红→绿（直调 handler）+/state 递纸条端到端；④距上次 lint 天数=lastRunAt 向上取整，从未跑过显示「从未巡检」。
+
+### 1.19 F12 设置页（2026-12-11 16:14 收口，7902984，全家 15 文件 204 绿）
+
+红→绿实录：web.test.js 10 用例 + client.test.js 4 用例，首跑 2 fail（文件不存在）→ 实现后 11/14，三红逐修：
+
+1. **c2 死规矩断言误伤注释**——「无记忆列表」grep 兜底打中 client.js 注释自身。定案：断言改查行为痕迹（`mem-list` 元素、`/memories` 数据调用）而非字面词。
+2. **w3 daysSinceLint 负天数**——rig 的 FIXED 时钟在真实时钟未来，Math.ceil(负差)=-1。修 web.js：`Math.max(0, Math.ceil(diff))`（同刻/未来 → 0，还没满一天）；index.js 装配 `createWeb(api, { now: nowClock })` 注入制口径统一。
+3. **w7 空目录语义拍板（实现期发现 3）**——importLegacy 空目录原返回 `ok:true imported:0`（静默成功）；设置页交互要明确提示，定案 `ok:false, reason:'未找到旧库文件（ws_*.json）'`，F13 用例 12 同步改断言（ok:false + 不写库）。动引擎行为已留痕本节。
+
+**web.js 路由面（7 条）**：GET /state（sessionState 透传=missCheck 挂点）· GET /overview（四层条数 l0=persona 有无/l1=记忆数/l2=diary 篇数/l3=0 壳未接旁听 + 水位档 ok/soft/hard + daysSinceLint（Math.max(0,ceil)）+ lastReport + freeze 状态来自 sc.status 四层扫描）· POST /lint · POST /backup/export · POST /backup/import · POST /legacy/import · POST /freeze/unfreeze · GET /reports/:file（文件名清洗防目录穿越）· POST /persona/generate（V1.5 占位）。原则守住：只读状态+转发动作，web.js 不碰文件（读报告走 host.readText）。
+
+**client.js 五分区**：总览/Lint（立即巡检+最近报告+打开所在目录）/人设（V1.5 占位）/备份（导出+导入「融合不删除」说明）/迁移（旧库导入）；死规矩：无记忆列表展示页。
+
+**lint.js 台账补 lastReport**（§4.3 原定稿要求，设置页常驻展示依赖）。
 
 ## 2 定稿区
 
@@ -624,38 +660,3 @@
 - 设计文档 §10.2 补「两套防护模型」对照表+三道锁口诀（小主要求留档）。
 - **F11 正式收案 ✅**（壳 index.js 组装+收案两批，190 用例全家绿）。下一批 F12 web.js+设置页（/state 挂 sessionState、/save、lint 触发路由）。
 
-### 1.18 F12 设置页（web.js + client.js）开章讨论稿（2026-12-11，待批复）
-
-**范围**（docs/12 §4 定稿 + §12.1/§13.1 设置页调用口 + §10.5 sessionState）：web.js 后端路由 `/xiaojing-mem/*`（只做「读状态+转发动作」）+ client.js 前端五分区（总览/Lint/人设/备份/迁移；无记忆列表展示页死规矩）。F11 已备好 sessionState()（missCheck 挂点）。
-
-**路由草案**（全部只读状态或转发，web.js 不碰文件）：
-- `GET /state` → sessionState()（漏写纸条，每日首轮；大脑侧消费）
-- `GET /overview` → 四层条数+水位档+距上次 lint 天数+最近报告路径+freeze 状态
-- `POST /lint` → runLint({trigger:'manual'})
-- `POST /persona/generate` → 人设生成（§9 persona；F12 实现还是挂 V1.5？→ 疑点①）
-- `GET /backup/inspect` + `POST /backup/export` + `POST /backup/import` → exporter 三口（预检/导出/导入）
-- `POST /legacy/import` → importer（旧库导入）
-- `POST /freeze/unfreeze` → 解冻（小主拍板才解）
-- `GET /reports/:file` → 报告原文（设置页展示）
-
-**四个口径疑点（附推荐，待拍板）**：
-1. **人设生成**：推荐 F12 只挂按钮路由+「V1.5 实现」占位返回（人设卡文件在 work/docs 属外部，插件内生成逻辑未设计）——总览区显示「人设：V1.5 上线」。
-2. **client.js 测试深度**：推荐只做「静态结构冒烟」（注册面存在+五分区+无记忆列表死规矩 grep 兜底），前端逻辑不做单测（fish-memory 同款口径）。
-3. **web.js 测试**：推荐逐路由红→绿（supertest 式直调 handler，不起真端口）+ 一条「/state 递纸条」端到端。
-4. **「距上次 Lint 已 xx 天」口径**：推荐台账 lint.lastRunAt 与 nowClock 差值向上取整天数；从未跑过 → 显示「从未巡检」。
-
-**批复**：（2026-12-11 小主）「按上面所述，讨论稿先落文档哈」——四疑点**全按推荐定案**：①人设按钮=V1.5 占位路由；②client.js 静态结构冒烟+无记忆列表死规矩 grep 兜底；③web.js 逐路由红→绿（直调 handler）+/state 递纸条端到端；④距上次 lint 天数=lastRunAt 向上取整，从未跑过显示「从未巡检」。
-
-### 1.19 F12 设置页（2026-12-11 16:14 收口，7902984，全家 15 文件 204 绿）
-
-红→绿实录：web.test.js 10 用例 + client.test.js 4 用例，首跑 2 fail（文件不存在）→ 实现后 11/14，三红逐修：
-
-1. **c2 死规矩断言误伤注释**——「无记忆列表」grep 兜底打中 client.js 注释自身。定案：断言改查行为痕迹（`mem-list` 元素、`/memories` 数据调用）而非字面词。
-2. **w3 daysSinceLint 负天数**——rig 的 FIXED 时钟在真实时钟未来，Math.ceil(负差)=-1。修 web.js：`Math.max(0, Math.ceil(diff))`（同刻/未来 → 0，还没满一天）；index.js 装配 `createWeb(api, { now: nowClock })` 注入制口径统一。
-3. **w7 空目录语义拍板（实现期发现 3）**——importLegacy 空目录原返回 `ok:true imported:0`（静默成功）；设置页交互要明确提示，定案 `ok:false, reason:'未找到旧库文件（ws_*.json）'`，F13 用例 12 同步改断言（ok:false + 不写库）。动引擎行为已留痕本节。
-
-**web.js 路由面（7 条）**：GET /state（sessionState 透传=missCheck 挂点）· GET /overview（四层条数 l0=persona 有无/l1=记忆数/l2=diary 篇数/l3=0 壳未接旁听 + 水位档 ok/soft/hard + daysSinceLint（Math.max(0,ceil)）+ lastReport + freeze 状态来自 sc.status 四层扫描）· POST /lint · POST /backup/export · POST /backup/import · POST /legacy/import · POST /freeze/unfreeze · GET /reports/:file（文件名清洗防目录穿越）· POST /persona/generate（V1.5 占位）。原则守住：只读状态+转发动作，web.js 不碰文件（读报告走 host.readText）。
-
-**client.js 五分区**：总览/Lint（立即巡检+最近报告+打开所在目录）/人设（V1.5 占位）/备份（导出+导入「融合不删除」说明）/迁移（旧库导入）；死规矩：无记忆列表展示页。
-
-**lint.js 台账补 lastReport**（§4.3 原定稿要求，设置页常驻展示依赖）。
