@@ -839,6 +839,12 @@ P1 批 ✅（2026-12-12 完成，9ff84c1）→ P2：台账全套待遇+traces �
 **批复**（2026-12-12 15:19 小主）：「好的，都同意你的观点，继续吧」——三疑点全按推荐定案（①备份池平级目录 ②lint 纳入 ledger ③traces 维持裸写）；另立沟通约定：后续讨论专业名词须先解释说明。
 
 **待小主拍板疑点（已拍板，见上方批复）**：
+
+**执行结果 ✅**（2026-12-12 15:23，红→绿 5 用例，全家 15 文件 **226/226 绿**）：
+- 三改动：store-common 路径口参数化（`pathOverrides` 覆盖五条路径，缺省层目录形态不变）；index.js 装配 `layers.ledger`（LEDGER.toFile/fromFile）+ pathOverrides.ledger（主文件根级 ledger.json 布局不变，sig/loop/daily/quar 平级）+ readLedger/saveLedger 改走 readGuarded/writeGuarded；lint.js 体检名单 LS4→LS5（+ledger）。
+- 用例：lg1 主文件+sig 齐备读回一致 / lg2 变更备份池留底带伴随指纹 / lg3 损坏自动恢复+quar 留底 / lg4 冻结拒写（问题层冻结语义）/ lg5 lint 五对象体检揪出损坏台账。distill lint4 顺序断言同步 4→5 次体检（顺序语义不变）。
+- 用例数据勘误：waterlineNotified 是对象（一次性标记 `{soft1:true}`）非数字，改用 quota.count 断言（实现无误，测试初稿数据口径错）。
+- traces 定案注记已回写 docs/12 §8（可再生数据不配全套保险，代码不动——本批②零代码）。
 - 疑点① ledger 备份池目录：推荐 `<root>/ledger-loop|ledger-daily|ledger-quar/` 平级目录（与层目录形态一致，loop 5 份轮转+daily 14 天修剪全套复用）；备选=并入根 quar/。
 - 疑点② lint 体检纳入 ledger：推荐**是**（全套同待遇的字面义=体检也覆盖；且 ledger 损坏会让珍珠/日记/配额记账全失真）。
 - 疑点③ traces 维持裸写：推荐**是**（可再生取证；全套待遇给不可再生数据）。
