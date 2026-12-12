@@ -854,3 +854,24 @@ P1 批 ✅（2026-12-12 完成，9ff84c1）→ P2：台账全套待遇+traces �
 ### PF14.6 原稿
 
 cc 四轮原稿存 work/temp/（F14-list-review-cc-part1.md 前半 / F14-list-review-cc.md 后半 / F14-list-review-cc-consistency.md 一致性 / F14-docpatches.md 补丁清单）——temp 可清理，本节为体系化整合记录（小主 2026-12-11 23:35 指示：记录要成体系，归一进 CR 执行，不散文件）。
+
+---
+
+### PF14.5c：P3 批「L-01 L3 旁听接线+切片滚动」开章讨论稿（2026-12-12 15:35，待批复）
+
+**需求依据**（docs/10 §3-L3-1~3 定稿原文）：旁听每条消息落盘、朴素 jsonl 好读；单文件 ≤1MB 或 ≤2000 条滚动新文件+序号后缀；旧切片只读天然备份，只有当前切片需保护（writeGuarded 全套已就位）；L3=「即使 L1/L2 都坏了还能找回事实」的保险，保险不能寄存在别人家。
+
+**现状核实**：store-l3.js 格式层 ✅（jsonl+_meta，坏行抛错带行号）；sc 对 l3 层全套保护 ✅（writeGuarded/readGuarded/体检/恢复链）；壳 index.js **无旁听入口**（需求验收线功能未接，web 条数写死 0）；装配回放（S-04）已读 l3 ✅——接线后天然供给说话尺。
+
+**设计案**：
+1. **旁听 API**：壳暴露 `plugin.observe({ role, text, session? })`——宿主每轮对话调用（真事件挂载=装机实测阶段，插件侧 V1 只交 API）。内部：读当前 l3 rows → 追加 `{at: ISO, session: tagSession 缺省, role, text}` → `writeGuarded('l3', L3.toFile(rows, {createdAt}))` 全套保险写回。旁听失败不炸对话（try 包裹，返回 {ok:false}——旁听是保险层，绝不能反过来伤主流程）。
+2. **切片滚动**：追加后判定 `rows ≥ 2000 条 或 文本 ≥ 1MB` → 当前 `l3/l3.json` 原子改名归档 `l3/archive/l3.<001 递增>.jsonl`（只读历史，不再受 sc 管），新 `l3.json` 从零开始（新 _meta.createdAt）。sc 保护面不破：受保护的永远只有「当前正在写的切片」，旧切片天然只读——正是需求②的设计。
+3. **统计口**：`plugin.l3Stats()` → `{current: n, archived: files, total: 当前+按行数累计归档}`（归档按行数统计不解析内容——坏行风险零）。
+4. **web.js**：`layers.l3` 写死 0 → 改 `l3Stats().total`；client 无需改（展示位已在）。
+
+**用例预告（B10，红→绿）**：b1 observe 一条落盘含四键行 / b2 2001 条滚动出 archive.001+当前重来 / b3 1MB 阈值滚动 / b4 l3Stats 口径 / b5 未 observe 无 l3 文件不炸 / b6 observe 走 writeGuarded（写入后 loop 备份存在）/ b7 web 条数展示真数 / b8 observe 抛错不炸主流程。
+
+**待小主拍板疑点**：
+① `observe` API 形态与命名（宿主每轮调用、旁听失败静默不炸对话）？
+② 滚动阈值定死常量 2000 条 / 1MB（需求建议值；V2 再配 config）？
+③ 归档命名 `l3/archive/l3.001.jsonl` 递增（放弃需求 §3.1 按月命名——月名+序号双维度复杂，纯序号已够回放；需求目录 sessions/ 并入 l3/archive/，v2 目录一致性优先）？
