@@ -886,13 +886,13 @@ cc 四轮原稿存 work/temp/（F14-list-review-cc-part1.md 前半 / F14-list-re
 **实现方案**：
 1. **分家动作**（write.js 删除出口）：deleted 时原文整条（含 traces）追加写 xiaojing-mem/archive/<yyyy-mm>.jsonl（行式 JSON，每行 {deletedAt, reason, original}，按月滚动）；主库墓碑保持轻量指文不变。
 2. **恢复动作**：restore(id)＝从 archive 找到该 id 的行→原文按**原 id** 走 writeGuarded 回主库→主库墓碑条目移除→archive 行**保留留底**（冷宫只增不减，防「恢复后又被删」丢链）。
-3. **保险等级**：archive **不进五保险**（备份池/指纹/自动恢复/冻结门/巡检）——它不是「层」，是派生冷数据；用 host.writeTextAtomic 原子写；Lint 顺带报体量与文件存在性。丢失风险设计已明示接受（L3 旁听有对话原文可救，不结构化）。
+3. **保险等级**：archive **不进五保险**（备份池/指纹/自动恢复/冻结门/巡检）——它不是「层」，是派生冷数据；用 host.writeTextAtomic 原子写；Lint 顺带报体量与文件存在性。丢失风险设计已明示接受（L3 旁听有对话原文可救，不结构化）。**风险敞口精确定义＝「已删除未恢复」条目的原文**——恢复过的条目原文在主库受五保险保护，archive 行只是冗余冷副本，丢了不伤；敞口随「已删未恢复」量增长，Lint 报体量可见。风险敞口精确定义=「已删除未恢复」条目的原文——恢复过的条目原文在主库受五保险保护，archive 行只是冗余冷副本，丢了不伤。
 4. **彻底清除**：web 路由 POST /archive/purge，body 需 {confirm:true}（缺省拒绝）——设计 2.9-2 二次确认的机械实现。
 5. **设置页**：web 路由 GET /archive（按月列表+条目浏览）/ POST /archive/restore {id} / POST /archive/purge；client.js 加「隔离区」页签（浏览/恢复/彻底清除二次确认弹层）。
 6. **测试**：write 分家动作（deleted 原文进 archive+主库只余指文）/ restore 原 id 回库+墓碑移除+archive 留底 / restore 找不到 id 的报错 / purge 无 confirm 拒绝+confirm 清空 / 按月滚动文件名 / web 三路由 / lint 报 archive 体量——预计 10 用例左右。
 
 **待小主拍板疑点**：
-① **两文档口径打架（需裁决）**：docs/12 §14.2 写「被**取代/删除**时原文整条移 archive」；docs/11（F3-01 修正后的最新版）写「**replaced 不在其列**：留库不召回（翻案链条要求原文在库），只有 deleted 进 archive」。按「按最新定案执行+刷新旧文档」的既定规矩，建议：**只有 deleted 进 archive；replaced 原文留库**（现状实现也正是如此，replacedBy 翻案链完整），docs/12 措辞同步刷新。若小主想连 replaced 一起分家，翻案路径要改走 archive，改动面变大。
-② **archive 保险等级**＝不进五保险（理由见方案 3）——确认接受？
-③ **恢复语义**＝原 id 回库+墓碑移除+archive 行留底（理由见方案 2）——确认？
-④ **页签范围**：P4 一批全做（引擎+web 三路由+client 页签），还是引擎先做、页签下批？推荐一批全做（改动面小且闭环，页签不做的话隔离区在设置页无入口，B11 悬着）。
+1. **两文档口径打架（需裁决）**：docs/12 §14.2 写「被**取代/删除**时原文整条移 archive」；docs/11（F3-01 修正后的最新版）写「**replaced 不在其列**：留库不召回（翻案链条要求原文在库），只有 deleted 进 archive」。按「按最新定案执行+刷新旧文档」的既定规矩，建议：**只有 deleted 进 archive；replaced 原文留库**（现状实现也正是如此，replacedBy 翻案链完整），docs/12 措辞同步刷新。若小主想连 replaced 一起分家，翻案路径要改走 archive，改动面变大。
+2. **archive 保险等级**＝不进五保险（理由见方案 3）——确认接受？
+3. **恢复语义**＝原 id 回库+墓碑移除+archive 行留底（理由见方案 2）——确认？
+4. **页签范围**：P4 一批全做（引擎+web 三路由+client 页签），还是引擎先做、页签下批？推荐一批全做（改动面小且闭环，页签不做的话隔离区在设置页无入口，B11 悬着）。
