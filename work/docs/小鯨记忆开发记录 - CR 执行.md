@@ -891,6 +891,14 @@ cc 四轮原稿存 work/temp/（F14-list-review-cc-part1.md 前半 / F14-list-re
 5. **设置页**：web 路由 GET /archive（按月列表+条目浏览）/ POST /archive/restore {id} / POST /archive/purge；client.js 加「隔离区」页签（浏览/恢复/彻底清除二次确认弹层）。
 6. **测试**：write 分家动作（deleted 原文进 archive+主库只余指文）/ restore 原 id 回库+墓碑移除+archive 留底 / restore 找不到 id 的报错 / purge 无 confirm 拒绝+confirm 清空 / 按月滚动文件名 / web 三路由 / lint 报 archive 体量——预计 10 用例左右。
 
+**批复**（2026-12-12 16:12 小主）：「好的，继续」——四疑点全按建议定案：
+1. deleted-only 进冷宫（replaced 留库，docs/12 措辞刷新另入文档修订批）；
+2. 不进五保险+风险敞口=已删未恢复（小主点评 2/3 互证成立：留底使冷宫只是冗余副本，不保险才合法——自洽性分析已答并获认可）；
+3. 原 id 回库+墓碑移除+冷宫行留底；
+4. 页签一批全做。
+
+**执行**（36fe292，2026-12-12 16:18）：红→绿 12 用例（archive.test.js a1~a12）+client 页签，全家 17 文件 246 绿。实现备注：①墓碑分家动作连删除出口一起从零实现（PF14.2「仅路径占位无功能」属实——连 deleteMemory 本身都是新写）；②顺序铁律=先冷宫后主库（原文唯一去处，冷宫写不进就不删）；③Lint 第六成员 archiveAudit 入列（体量+月卷数）。**PF14 前置评审 P1~P4 四批全部收官。**
+
 **待小主拍板疑点**：
 1. **两文档口径打架（需裁决）**：docs/12 §14.2 写「被**取代/删除**时原文整条移 archive」；docs/11（F3-01 修正后的最新版）写「**replaced 不在其列**：留库不召回（翻案链条要求原文在库），只有 deleted 进 archive」。按「按最新定案执行+刷新旧文档」的既定规矩，建议：**只有 deleted 进 archive；replaced 原文留库**（现状实现也正是如此，replacedBy 翻案链完整），docs/12 措辞同步刷新。若小主想连 replaced 一起分家，翻案路径要改走 archive，改动面变大。
 2. **archive 保险等级**＝不进五保险（理由见方案 3）——确认接受？
