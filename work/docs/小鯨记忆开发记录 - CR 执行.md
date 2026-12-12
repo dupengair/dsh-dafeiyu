@@ -871,7 +871,9 @@ cc 四轮原稿存 work/temp/（F14-list-review-cc-part1.md 前半 / F14-list-re
 
 **用例预告（B10，红→绿）**：b1 observe 一条落盘含四键行 / b2 2001 条滚动出 archive.001+当前重来 / b3 1MB 阈值滚动 / b4 l3Stats 口径 / b5 未 observe 无 l3 文件不炸 / b6 observe 走 writeGuarded（写入后 loop 备份存在）/ b7 web 条数展示真数 / b8 observe 抛错不炸主流程。
 
-**待小主拍板疑点**：
+**批复**（2026-12-12 15:45 小主）：「好的开红，这轮完了，这个前置讨论应该就结束了」——三疑点定案：①observe 形态照案；②阈值定死常量 2000 条 / 1MB；③目录命名采纳修正案 **l3/stream/l3.001.jsonl**（原提案 archive/ 与 P4 删除隔离区撞名，改 stream/ 恰与详设「L3 stream/\*.jsonl」原文一致）。另经三文档核对明确两段接力：插件侧入口+滚动=本批（V1 围栏），宿主 chatEvents（agent/inbox/inserted）总线挂载=装机实测阶段（详设 apply 第四步）。
+
+**待小主拍板疑点（已批复，见上）**：
 ① `observe` API 形态与命名（宿主每轮调用、旁听失败静默不炸对话）？
 ② 滚动阈值定死常量 2000 条 / 1MB（需求建议值；V2 再配 config）？
 ③ 归档命名 `l3/archive/l3.001.jsonl` 递增（放弃需求 §3.1 按月命名——月名+序号双维度复杂，纯序号已够回放；需求目录 sessions/ 并入 l3/archive/，v2 目录一致性优先）？
