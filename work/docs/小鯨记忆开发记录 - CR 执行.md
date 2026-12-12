@@ -826,6 +826,21 @@ P1 批 ✅（2026-12-12 完成，9ff84c1）→ P2：台账全套待遇+traces �
 
 **后续批**：P2=台账全套待遇（C-13）+traces 落点细查、P3=L3 旁听接线+切片、P4=墓碑分家，各独立开章（执行单照本节格式在本文档续写）。
 
+### PF14.5b P2 批执行单「台账全套待遇 + traces 细查」（2026-12-12 15:10 讨论稿，待批复）
+
+**背景**：C-06(=C-13) 架构 2.4 小主确认原话「台账全套同待遇」——现实现 saveLedger 走裸 `writeTextAtomic`（index.js:72），无 memSig、无备份池、体检不覆盖；traces.json（index.js:114~119，recall 取证 FIFO 100）同为裸写，待遇口径未定案。
+
+**批内两项**（每项=验证点+设计依据）：
+1. **C-13 ledger 纳入 writeGuarded 体系**（架构 2.4 全套同待遇）：store-common 路径口参数化——`pathsOf(l)` 支持层路径覆盖（override），`ledger` 作为第五个受保护对象接入：主文件=`<root>/ledger.json`（布局不变，不搬家）、sig=`<root>/ledger.sig`、备份池=`<root>/ledger-loop|ledger-daily|ledger-quar/`；`layers` 表补 `ledger:{toFile/fromFile}`（LEDGER 模块现成）；index.js saveLedger 改走 `sc.writeGuarded('ledger', …)`、readLedger 改走 `sc.readGuarded('ledger')`；**lint 全层体检纳入 ledger**（第五成员，损坏→freeze 问题对象）。用例：①ledger 写入产生 sig+备份池（改内容时备份旧值）②ledger 损坏→体检发现→自动恢复链走通③ledger freeze 后 saveLedger 拒写（问题层冻结语义）④全家回归。
+2. **traces 待遇细查定案**（PF14 遗留「traces 归属定案回填」）：核实 traces.json=recall 取证 FIFO 100（§8-⑥），**可再生数据**（每轮检索重产，丢失不伤记忆本体）→ 建议维持裸 `writeTextAtomic`，**不**纳入全套待遇（待遇分级的依据：不可再生才配全套）。用例：①traces FIFO 100 截断回归（现有）②定案注记回写 docs/12 §8（文档修订批一并）。
+
+**红→绿顺序**：1→2（ledger 主项优先）。红→绿后全家回归；收口三件套照 P1。
+
+**待小主拍板疑点**：
+- 疑点① ledger 备份池目录：推荐 `<root>/ledger-loop|ledger-daily|ledger-quar/` 平级目录（与层目录形态一致，loop 5 份轮转+daily 14 天修剪全套复用）；备选=并入根 quar/。
+- 疑点② lint 体检纳入 ledger：推荐**是**（全套同待遇的字面义=体检也覆盖；且 ledger 损坏会让珍珠/日记/配额记账全失真）。
+- 疑点③ traces 维持裸写：推荐**是**（可再生取证；全套待遇给不可再生数据）。
+
 **执行结果（2026-12-12 15:00 收口）**：六项全绿，红→绿顺序 3→1→6→4→5→2 如批复。12 新用例（w11/w12、sed1/sed2、d1、E-p1~3、sp1~3、meta1），全家 15 文件 **221/221 绿**；小鯨记忆仓提交 9ff84c1。路上两发现：①pwsh5 `Set-Content -Encoding utf8` 写 JSON 带 BOM → JSON.parse 炸（12-11 乱码教训同型，改 `[IO.File]::WriteAllText` 无 BOM）；②L3.fromFile 返回 `{meta,rows}` 非数组（回放首版解构错，测试当场抓住）。收口三件套：白盒回归✅ + 小鯨自审✅ + 小主过目（待）。
 
 ### PF14.6 原稿
