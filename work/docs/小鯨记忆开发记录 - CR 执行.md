@@ -785,10 +785,6 @@ P0 四族维持；**执行口径改「按功能链砍不按 B 组编号砍」**�
 
 cc 看了：四份输入全量（架构 1049 行/详设 757 行/TDD 745 行/需求 348 行）。没看：CR 执行.md（→B-04 被过期文档误导，小鯨核实纠正）；全部源码与测试（→实现状态全部由小鯨逐项代码核实回填：rollbackTo 无/purge 无/archive 仅占位/daily 已实现/dispose 无/回放无/双向=R2-F-06/预算 800+加成/台账裸写）；正式插件仓 docs/11（→事后小鯨查实其同样无 D1 全局刷新痕迹）。
 
-### PF14.6 cc 四轮评审原稿整合记录
-
-cc 四轮原稿存 work/temp/（F14-list-review-cc-part1.md 前半 / F14-list-review-cc.md 后半 / F14-list-review-cc-consistency.md 一致性 / F14-docpatches.md 补丁清单）——temp 可清理，本节为体系化整合记录（小主 2026-12-11 23:35 指示：记录要成体系，归一进 CR 执行，不散文件）。整合产物见 PF14.2 review 报告（上文）。
-
 ### PF14.3 双签处置表（小主 2026-12-11 22:49 批复「都按建议来，先执行」）
 
 **V1 补（9 项，全部需写代码实现）**——汇总表（出处=PF14.2 报告条目；去向=P1~P4 批）：
@@ -914,3 +910,6 @@ P1 批 ✅（2026-12-12 完成，9ff84c1）→ P2：台账全套待遇+traces �
 - 红阶段发现：装配顺序 bug（archive 定义在 write 之后被引用→ReferenceError，装配段挪到 write 前）。
 
 **PF14 前置评审 P1~P4 四批全部收官**（P1 六项 221 绿 → P2 台账 226 → P3 旁听 234 → P4 冷宫 246；四批新用例 12+5+8+12=37，全程抓真 bug/设计雷 6 处）。
+### PF14.6 cc 四轮评审原稿整合记录
+
+cc 四轮原稿存 work/temp/（F14-list-review-cc-part1.md 前半 / F14-list-review-cc.md 后半 / F14-list-review-cc-consistency.md 一致性 / F14-docpatches.md 补丁清单）——temp 可清理，本节为体系化整合记录（小主 2026-12-11 23:35 指示：记录要成体系，归一进 CR 执行，不散文件）。整合产物见 PF14.2 review 报告（上文）。
