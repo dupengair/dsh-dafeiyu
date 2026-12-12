@@ -795,7 +795,7 @@
 | F5 store-common 安全基座 | ✅ 收口（红→绿 12/12，全家回归 58 绿；判定表/恢复链/熔断/重试全落地，2026-12-08，e337207） | **R1 三方评审待启动（首个评审点）** |
 | F7 write 写入引擎 | ✅ 红→绿（13/13，全家回归 90 绿，2026-12-10） | 小主过目定稿 → CR |
 | F8 recall 检索注入引擎 | ✅ 红→绿（16/16，全家回归 106 绿，2026-12-10；疑点 U 词像度公共化→lexicon.js 导出 similarity/lengthRatio，write 改引 13/13 回归不破） | 小主过目定稿 → CR（随 R2） |
-| D1 目录重排（对齐 docs/11 §6 第六站） | ✅ 2026-12-10 小主提出 CR 前自修：index.js→包根（奠基石）；write/recall/decay/lexicon+词频/词典→src/engine/（词典跟 lexicon 同目录 R1.8 F-03）；store/ 已对齐；schema.js 留 src 根=中立语言层；全家回归 106 绿零破坏 | docs/11 §2/§6 投影已同步（补 schema.js/store-config.js 行，计数 18→20） |
+| D1 目录重排（对齐 docs/11 §6 第六站） | ✅ 2026-12-10 小主提出 CR 前自修：index.js→包根（奠基石）；write/recall/decay/lexicon+词频/词典→src/engine/（词典跟 lexicon 同目录 R1.8 F-03）；store/ 已对齐；schema.js 留 src 根=中立语言层；全家回归 106 绿零破坏 | docs/11 §2/§6 投影已同步（补 schema.js/store-config.js 行，计数 18→20）。**加注（2026-12-12 PF14.2 核签发现）**：当时只同步了详设视角的 docs/11 §6，未发现 work/docs 讨论版架构与需求笔误仍残留 lib/、resources/词频.txt、18 文件计数等旧文——过期文档曾致 cc 评审误报（B-04），已由文档修订批（E-01~E-18 共 45+ 处，2026-12-12）全量刷新归位 |
 | F13 迁移桥+导出导入 | ✅ 红→绿（12+12=24，全家回归 124 绿，2026-12-11，0fe5a9e+3ab87b4；实录见 1.13；五发现回写 §12、两发现回写 §13.3、V2 台账 #15 入账、**抓到 store-common 真 bug** readFileSync 缺 utf8——真 fs 下 memSig 恒 null+L0 恒 corrupt，已修） | R3 全量评审兜住（本批不设单点） |
 | F9 distill 第四关 | ✅ 红→绿（14+12=26，全家回归 150 绿，2026-12-11，1c1dea7+9d14c05；实录见 1.14；五疑点小主全按推荐拍板；lint7 弱提案语义；引擎四关卡全完工） | R3 全量评审兜住（本批不设单点） |
 | F10 host.js | ✅ 红→绿（8，全家回归 159 绿，2026-12-11，e669ccc；实录见 1.15；同步原子写作废 promise 化；lexicon/import-legacy 收口） | R3 全量评审兜住（本批不设单点） |
