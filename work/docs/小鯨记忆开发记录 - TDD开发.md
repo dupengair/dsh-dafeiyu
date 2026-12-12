@@ -621,7 +621,36 @@
 **L1 批收口 ✅**：遗留跟踪表清零（除合理挂起的 #5/#6/#7）。下一批=F14 完整冒烟。
 
 
-### 1.21 F14 单点功能全量 CR（最后把关）开章讨论稿 v2（2026-12-11 19:54 小主定调改写，已批复）
+### 1.21 v4 修正版清单（2026-12-12 18:10，按 PF14.2 处置表改写——L 漏项补入/B 口径偏差修正/S 增补并入；**待小主评审**）
+
+> v2 表保留在上（批复原文，历史留痕）；本表为评审用工作版。每条修正后括注出处（L-xx/B-xx/附-x/S-xx）。B-04 依小主核实推翻 cc：**顶格包含=双向双门槛**（R2-F-06 定案），1.12 过期推荐语已加注回写。
+
+**维度1 基础功能（B1~B12 修正版）**：
+
+| # | 批次 | 基础功能面（验证要点，修正版） |
+|---|---|---|
+| B1 | F1 schema | normalize 全字段表（text/importance/emotion/emotionSource/factKey/related/validFrom/recordedAt/替代链）、toIso 时间容错三态、makeShell 字段齐、拒收规则、**id 恒自生成不保留传入 id**（附-2）。P0：随 B6 继承 |
+| B2 | F2 lexicon | 词面交集 s、归一化（大小写/全半角/换行折叠）、长度比、顶格**双向**包含判定（B-04）；**三把尺口径**（L-04）：commonRarity 表外=1/词频读不到恒 1/speechRarity<20=1/idf 特判/speechReady 19/20 边界/tokenize 鲁棒。P1：随 B7 继承 |
+| B3 | F3 decay | activation0 基线、H=30×(1+2I)、strengthen、锚点、降温、importance=1 永不衰减、E 聚光灯 7 天、coldReport（V1 空立口，E-04）。P1：随消费方继承 |
+| B4 | F4 四层格式 | l0 双半区切割、l1/l3 JSON、l2 md、store-config/store-ledger 缺省补齐；**+L-11**：l3 坏行抛错带行号/l0 合体 ≤2000 闸/ledger 元素级校验坏元素丢不株连/store-config 数值校验 |
+| B5 | F5 安全基座 | writeGuarded 六步、memSig 侧车、判定表三行、恢复链倒序+**daily 池接续验证点**（L-17）、熔断 2 次、freeze 层粒度、checkIntegrity、restore/freeze/status/unfreeze；~~rollbackTo~~ 删（B-09：实现无此函数，手动回滚=C-1 V2）；**ledger 同门**（C-13 已实现，P2）。P0 |
+| B6 | F7 write | 五步流水+enrich、quota=**日阈值 8 软提醒照写**（B-05 疑点 R）、emotion 双口、**factKey 显式参数+键形校验（非空+点≤1）+同键自动取代**（B-06/E-14）、**取代优先级链五级**（附-1：factKey>整句相等→强化>互含+长比→强化>像度≥0.85 非互含→取代>新增）、**时间异常检测**（L-03：>90 天间隔→搭话）、**墓碑分家动作**（L-02 已实现：deleted 先冷宫后主库）、**enrich 口径**（L-10：唯一扩词时机=新条写完；强化路不扩；skipEnrich 旁路）。P0 |
+| B7 | F8 recall | 六步流水；**进门门槛 C≥0.3 / 去重词像度≥0.80 / hard_gate=落选原因标签（C=0）三分**（B-03）；**名额四档 6/4/3/1**（B-01：C≥0.6/0.5/0.4/再弱）；预算 **800 基线+importance=1 加成 3/条**（B-02/R2-F-08）；P 降序；traces 状态机；**三保留**（L-05：1.5s 缓存/「一直：」块首/慈悲条款 C≥0.225 补 1）+缓存键=query 原文精确+命中不落新 trace；**markConsumed 回写口**（L-06）。P1 |
+| B8 | F9 distill | diary **正本先行失败中止不记台账（顺序锁）+镜像失败宽容照记（mirror 标记）+台账时序**（B-07）；同日拒第二篇；pearl 记账+**越界三连**（L-08：无当天 diary 拒/already-pearled 拒/too-many>3 拒/ids=真实 id）；lint **六成员**（水位/tag/全层体检/珍珠核对/日记清点/archiveAudit）+**freeze 语义边界**（L-09：只由体检损坏触发；水位/tag/珍珠核对永不 freeze；hard 只标红+记账）；missCheck 一次性；晚安闸词表（L-07）；**水位三档 200/400/500 归此**（B-05）。P1 |
+| B9 | F10 host | writeTextAtomic 原子性（**自含 mkdirp**）、readText ENOENT→null、readdir ENOENT→[]、错误标签 fs；**+L-12**：裸 fs 收口 grep 验证（只许 host+store-common）/paths() 换根可移植。P0（随写入链） |
+| B10 | F11 index | apply 四步、sessionState 组装、effect 注册；**+L-13**：词表空表兜底/L0 整卡注入 order 800+常驻提醒 order 89990/tagSession 参数面（不暴露 related+recordedAt）/chatEvents 三件事（V1 围栏：observe 已接）/dispose 逆序拆卸（V1 空实现占位，L-13 裁决）。P0（随装配链） |
+| B11 | F12 web/client | 九路由、报告文件名清洗防穿越、只读+转发原则；**+L-14**：无记忆列表死规矩=行为痕迹断言/融合不删除说明/打开所在目录禁用态/daysSinceLint 口径（向上取整/从未巡检）；**隔离区页签**（L-02 已实现：浏览/恢复/purge 确认门）。P0 组件=防穿越+准入 |
+| B12 | F13 migrate | inspect 探测（**inspectZip 整包拒收=维3①前置防线**，L-15）、import **六步**（B-08）+quota 快照+**层级勾选**、幂等吸收、空目录=失败、exportZip+manifest（**milestone+reports 不进包/config 不随包**）、importZip replace 留底/**replace 后自动 checkIntegrity**/merge **仅 L1 走 addMemory、文档层拒绝**；台账恢复；**导入批量回填扩词**（L-10）。P0（replace） |
+
+**维度2 重点功能与特殊场景（修正版）**：重点=写 mem/写日记/捡珍珠/备份恢复/导入导出/**检索注入族**（S-01：gate 拦截/空手慈悲/预算截断/注入格式+L0 整卡装配）+整机一条龙 12 幕；特殊场景=S-02 时钟异常族（回拨夹 0/跳变 1 年不删不恢复/锚点满血复活/异常检测搭话）、S-03 词表缺失双层兜底、S-04 说话尺冷启动、S-05 体检→freeze→手动解冻完整链、S-06 export 空层跳过+manifest 记 -1、S-07 部分层 replace→台账失配→pearlCheck missing 兜底、S-08 pearl 越界三连、S-09 晚安跨天归属、S-10 missCheck 只看昨天+一次性、S-11 同日重复强化 0 收益+缓存命中不落 trace+镜像失败宽容、S-12 二调走缓存/replaced 隐身、S-13 lint tag 语义（C-3 已裁留痕）；「quota 打满拒绝」改「**软提醒**」（B-05）；**⑥purge 移出 V1 标 V2**（L-16：purge 无实现+代际校验随 V2）。
+
+**维度3 边界条件+严重后果（修正版九项）**：①import replace ②熔断冻结 ③恢复链回退 ④quota 清零（**挂 import 链**，不独立升级）⑤L0 上半区覆写（标注 V1 可测面边界=双注释校验）~~⑥purge~~（移 V2）**⑦日记正本覆盖（P0，小主批）** **⑧半包导入（manifest 失败后 importZip 必须拒绝）** **⑨唯一写入口旁路（收口 grep）**。
+
+**优先级执行口径（修正）**：**按功能链砍不按 B 组编号砍**（B11/B12 名下有 P0 组件）；B1~B3 随消费方继承（normalize/dedupe 随 B6 P0、三把尺随 B7 P1）；「功能不可用级=P0 等效」（CR 规范方法论增补，词表缺失→检索全哑类实证）。
+
+**执行计划（v4 更新）**：①小主评审本 v4 清单 → ②按清单盘点现有 246 用例覆盖缺口 → ③补红用例（按功能链 P0→P1→P2）→ ④（第一轮已并入本前置系列——全局 review 已由 PF14 四轮完成实证，剩余=缺口盘点后白盒补强）→ ⑤修复回归 → ⑥12 幕冒烟 → CR 执行.md 落档关闭。
+
+### 1.21 v2 原表（历史留痕，已被 v4 取代——评审以 v4 为准）
 
 > v1（轻量工程冒烟）作废归档于 git 历史；小主定调：**F14=单点功能最后把关=全量 CR**（与 R3 同关），内容=CR 评审+三维用例补强+修复，费工夫但值得——「我们一起来搞定」。
 
