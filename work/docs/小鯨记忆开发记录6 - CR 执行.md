@@ -937,3 +937,6 @@ cc 四轮原稿存 work/temp/（F14-list-review-cc-part1.md 前半 / F14-list-re
 
 
 > ⚠ 勘误（2026-12-16）：F-01 所涉 L0 上限已于灰度·人设单源定案调整为 ≤4000 字（2026-12-16 小主拍板）；本档 F-01 为历史评审原字保留。
+
+> ⚠ 勘误（2026-12-19，F15-D15）：本档历史评审原字中的 `l1/main.md`、`l3/main.md`（内容为 JSON）与 `traces.json`、`l1.md.gz` 为开发期命名滑坡的历史文件名，保留不改；现行口径（小主定案）：**l1/l1.json、l3/l3.json（两空格缩进多行）、l2/main.md（日记镜像，不变）、traces.jsonl（一行一条）**，导出包内名 l1.json.gz、l3.json.gz；traces「可再生数据、维持裸 writeTextAtomic、不纳入全套待遇」的待遇结论不变。现行设计见 docs/12 §5.1/§5.4/§13。
+
