@@ -940,3 +940,186 @@ cc 四轮原稿存 work/temp/（F14-list-review-cc-part1.md 前半 / F14-list-re
 
 > ⚠ 勘误（2026-12-19，F15-D15）：本档历史评审原字中的 `l1/main.md`、`l3/main.md`（内容为 JSON）与 `traces.json`、`l1.md.gz` 为开发期命名滑坡的历史文件名，保留不改；现行口径（小主定案）：**l1/l1.json、l3/l3.json（两空格缩进多行）、l2/main.md（日记镜像，不变）、traces.jsonl（一行一条）**，导出包内名 l1.json.gz、l3.json.gz；traces「可再生数据、维持裸 writeTextAtomic、不纳入全套待遇」的待遇结论不变。现行设计见 docs/12 §5.1/§5.4/§13。
 
+
+
+## 备份机制 v2 CR（F15-D23/D24 施工后，2026-12-21）
+
+> **背景**：备份机制简化三动作（销毁留底/l3 退出 loop/相同跳过）施工完成（正式仓 commit 5c3fc24，341 绿）后，小主令发起 cc 外部评审。评审模型：opus 档→glm-5.4[1m]（API 时长 356s）。任务书：work/temp/cc-review-backup-v2-任务书.md（四维：编码错误/设计相符/功能完善/用例真实场景覆盖）。
+
+### 评审报告（cc 原字全文）
+
+# 备份机制 v2（F15-D23/D24）代码评审报告
+
+**评审基线**：工作树 clean（main），文件现状即 commit 5c3fc24 后状态。评审纪律限制无法执行 `git show` 逐文件 diff，改动范围核对以「任务书所列 6 项在当前文件中逐一确认落地」替代——6 项均已确认存在（存疑项：无法确认是否尚有任务书外的同批改动混入）。
+
+---
+
+## 一、发现清单
+
+### BK-D01（P1 功能缺陷）import-replace 留底戳为秒级，违反设计毫秒戳强制，同秒连续销毁互相覆盖留底
+
+**位置**：`src/migrate/export.js:29`（stamp 定义），消费点 `:168`、`:184`、`:201`
+
+```js
+const stamp = (d) => d.toISOString().replaceAll(':', '').replace(/\.\d+Z$/, 'Z');
+```
+
+`\.\d+Z$` 把毫秒段**剥掉**，产物如 `2026-12-11T023000Z`——秒级。本轮改造把台账/人设留底落进 `snapshot/${t}-import-replace`（export.js:184），各层留底目录同样用此 `t`（:168）。而本轮设计的规范出处（docs/12 §11.3a）明文：
+
+> **毫秒级时间戳**——秒级在连续销毁时撞名互相覆盖，fish-memory 自检实证
+
+同一秒内第二次 replace 导入 → 目录同名 → `fs.mkdirSync(recursive)` 复用旧目录、`atomicPut` 同名覆盖 → **上一次销毁的底片（ledger.json、persona 双文件、各层 quar 留底）被静默抹掉**。这正是设计要防的事故形态；同轮实现里 archive.js:48 用 `replace(/[:.]/g,'-').slice(0,23)` 正确做到毫秒，两处不一致恰好证明这是遗漏而非取舍。
+
+**建议**：export.js stamp 毫秒化（与 archive.js:48 同款格式，顺带解决 BK-D06 的格式分裂）。
+
+### BK-D02（P2 应修）purge 快照失败（含半途失败）仍删除隔离区，且对用户静默
+
+**位置**：`src/store/archive.js:52-59`
+
+```js
+try {
+  io.mkdirp(snapDir);
+  for (const f of files) io.writeTextAtomic(`${snapDir}/${f}`, io.readText(`${dir()}/${f}`) ?? '');
+  snapshotDir = `snapshot/${stamp}-archive-purge`;
+  pruneSnapshots();
+} catch { /* 底片失败不阻断清除本体… */ }
+...
+for (const f of files) io.remove(`${dir()}/${f}`);
+```
+
+两个问题：①循环中途失败（第 2/3 个月卷写失败）→ **半截底片**留在盘上、`snapshotDir=null`，前端（client.js:185 的三元分支）不显示任何警示，用户只看到「已清空」；②设计承诺「机器侧永远留最后底片」（docs/12 §11.3a purge 承诺口径）在故障路径上被静默打破——底片没留成，原文还删了。代码注释虽自我申报了这一取舍，但这是设计承诺的例外，不应以注释代替对用户的可见行为。
+
+**建议**：快照失败即中止 purge（返回 `ok:false` 隔离区原样保留，用户修复环境后重试零损失）；至少在返回值带 `snapshotFailed` 标记并让完成文案如实提示。
+
+### BK-D03（P2 应修）importZip replace 路径从不修剪 snapshot/，「滚动留 20 份」只对 purge 生效
+
+**位置**：`src/migrate/export.js:164-207`（importZip replace 全段无 prune 调用）；对照 `src/store/archive.js:56`
+
+设计（docs/12 §11.3a；docs/10 §2.4 动作 4）对 snapshot/ 整池统一要求「滚动留 20 份、超出删最旧」。实现中 `pruneSnapshots()` 只挂在 `archive.purge()` 内；importZip replace 每次新增 `snapshot/<戳>-import-replace/` 却不修剪——纯导入场景（换机、反复恢复演练）无限堆积，直到某次 unrelated 的 purge 才被动收敛。属未申报的实现偏离。
+
+**建议**：把 pruneSnapshots 收敛为共享工具（archive 导出或经 io 注入），replace 路径末尾同样调用。
+
+### BK-D04（P2 应修）replace 覆盖失败的错误文案谎报底片位置
+
+**位置**：`src/migrate/export.js:175`
+
+```js
+if (!r.ok) return { ok: false, reason: `${l} 覆盖失败：${r.reason}（底片已在 snapshot/，恢复方式见灰度手册运维章）` };
+```
+
+该文案出现在**单层覆盖失败**时，但层文件的留底实际写在 `<层>/quar/<戳>-import-replace/`（export.js:168 `path.join(pQuar(l), …)`），不在根级 snapshot/——snapshot/ 里只有台账与人设（:184、:201）。用户照文案去 snapshot/ 找 l1 底片会扑空。本轮改动的目标之一就是「知情可恢复」，文案指错路直接抵消该目标。
+
+**建议**：按对象分路提示——层失败文案指 `<层目录>/quar/<戳>-import-replace/`。
+
+### BK-D05（P1 功能缺陷，**非本轮引入**，引入批次存疑）createExport 未接 pathOverrides：生产装配下导出包永远缺 l0 层与 l0.sig，l0 的 replace 留底/覆盖通道整体失效
+
+**位置**：`src/index.js:227`（装配处）对照 `src/migrate/export.js:15`、`:19-20`
+
+```js
+// index.js:227 —— 未传 pathOverrides
+const exporter = createExport({ fs: host.fs, now: nowClock, root: DATA_DIR, layers, hash: sha, addMemory: write.addMemory });
+// export.js:19-20 注释声称「pathOverrides 与 index.js 装配传的同一张表」——实际没传
+```
+
+由此 `pMain('l0')` 落到缺省表 `l0_persona/main.json`，而真身是 `persona.source.md`（index.js:95 只传给了 store-common）。连锁后果：
+
+1. `exportZip`（export.js:61）`existsSync(pMain('l0'))` 恒 false → l0 永远按「空层 -1」跳过，`l0.sig.gz`（真名 persona.source.sig）也永不随包——违反 docs/12 §13.1「L0~L3 四层主文件 + 各层 sig」打包承诺；
+2. importZip replace l0：`old=null`（幻影路径不存在）→ **l0 的销毁留底永不发生**，覆盖写出幻影 `main.json`；人设内容仅靠 C-2 persona 块直写（:195-207，绕过 writeGuarded、不更新 sig）续命；
+3. 凡走 `readGuarded('l0')` 的路径（当前 V1 主流程 l0 读走 getPersonaCard 裸读，触发面有限；lint 体检 `checkIntegrity('l0')` 会因 sig 缺失恒报异常）存在「说不清」判定风险。
+
+测试掩盖链：E-01/E-p2 等全部手动传 `OV(root)`（tests/export.test.js:20-23），生产形态的 plug 4（tests/index.test.js:120-125）只断言 `l1.json.gz`/`ledger.json.gz`——缺口无用例覆盖。**建议**：index.js:227 传入与 store-common 同一张 pathOverrides 表，并给 plug 4 补 l0 断言。注：此缺陷疑似 F15-D19 批次引入，超出本轮 diff，但属同一备份机制的有效性缺陷，强烈建议随本轮或紧随批次修复。
+
+### BK-D06（P3 建议）同一 snapshot 池内两种戳格式混排，字典序≠时间序；时钟回拨时 prune 误删最新留底
+
+**位置**：`src/store/archive.js:67`（`/^\d{4}-\d{2}-\d{2}T/` 过滤 + `.sort()`），戳来源 archive.js:48（`…T09-00-00-123`）与 export.js:29（`…T023000Z`）
+
+同日两类目录比较时 `-`(0x2D) < `0`(0x30)，purge 型恒排 import 型之前——20 份满时「删最旧」在同日跨类型可能选错。另任务书四维③点名的**时钟回拨**：回拨后产生的新戳字典序排最前，下次 prune 第一个删掉的就是它（最新底片）。低概率但机制性。**建议**：统一毫秒戳格式（随 BK-D01 一并解决），回拨场景可在文档申报接受。
+
+### BK-D07（P3 建议）replace 确认臂不随模式切换失效
+
+**位置**：`src/client.js:85-95`
+
+arm 后 6 秒内把下拉切到 merge 再点击 → merge 立即执行（正确，非破坏性），但按钮文案停留在「⚠ 再点一次确认覆盖恢复」直至定时器回落，armed 状态残留。文案与实际动作错位，纯状态卫生。**建议**：模式 select 的 change 事件里 disarm。
+
+### BK-D08（P3 建议）l3 退出 loop 后：空 loop/ 目录照建、存量旧备份永不修剪且恢复链仍优先消费
+
+**位置**：`src/store/store-common.js:207`（`ensureDir` 四目录一刀切）、`:141-144`（restoreChain 无差别扫 loop）
+
+l3 分层后仍无条件创建 `l3_session/loop/`（b6 用例被迫用 `existsSync?:[]` 容忍）；存量安装升级前留下的 l3 loop `.bak` 从此不写不删，且 restoreChain 仍把 l3 的 loop 排在 daily 之前——「退出 loop」对存量数据的收敛策略未申报。无害但语义不干净。**建议**：l3 跳过 loop ensureDir；存量清理（手动 mv 或惰性修剪）在设计文档申报一句。
+
+### BK-D09（P3 建议）purge 循环中 `io.remove` 抛错会炸出 purge 且无 web 兜底
+
+**位置**：`src/store/archive.js:59`（try 块之外），`src/web.js:52-56`（handle 无 try）
+
+rmSync 权限类失败（Windows 文件占用）→ host.remove 抛包装错 → purge 抛出 → web.handle 抛出 → 路由（index.js:618-639）对 handle 调用无 try，响应永不写 → 前端悬挂。此时部分月卷已删、底片已在——状态可恢复但用户看到的是挂死。概率低（存疑：宿主层是否有全局兜底未见代码）。**建议**：删除循环包 try，失败时返回 `ok:false, removed 已删数`。
+
+### BK-D10（P3 建议）测试编号与命名卫生两处
+
+**位置**：`tests/archive.test.js:133/151` vs `:184/197`——本轮新增用例复用旧编号，同文件出现两个 a10、两个 a11，失败报告指向混乱；`tests/export.test.js:266`——E-p2 用例**名**仍写「旧文件留底 quar」，断言体已改 snapshot（export.test.js:282-283），名实不符。**建议**：新用例改用新编号；E-p2 标题同步改 snapshot。
+
+### BK-D11（P3 建议）a11 断言硬编码 UTC+8 换算，跨时区必红
+
+**位置**：`tests/archive.test.js:154,162-163`（`new Date('2026-12-12T17:00:00')` 本地时区解析，断言写死 `09-00`/`09-01` 前缀）
+
+本机 UTC+8 才绿；CI 或其他时区机器必挂。**建议**：时钟改用 `new Date('…Z')` 构造，或断言相对序（dirs[0] ≠ 上次的名）而非绝对前缀。
+
+---
+
+## 二、与设计不符项（单独列）
+
+| # | 设计原文（出处） | 实现现状 | 判定 |
+|---|---|---|---|
+| 1 | 「**毫秒级时间戳**——秒级在连续销毁时撞名互相覆盖」（docs/12 §11.3a；docs/10 §2.4 动作 4「毫秒时间戳、滚动留 20 份」） | purge 侧毫秒 ✓（archive.js:48）；import 侧秒级 ✗（export.js:29） | **不符** → BK-D01（P1） |
+| 2 | 「滚动留 20 份、超出删最旧」（§11.3a，对 snapshot/ 整池两类目录） | 只 purge 路径修剪（archive.js:56），import 路径不修剪 | **不符** → BK-D03（P2） |
+| 3 | 「机器侧永远留底片」（§11.3a purge 承诺口径，小主拍板） | 快照失败仍删除、静默无警示（archive.js:57 注释自申报例外） | **承诺被代码注释架空** → BK-D02（P2） |
+| 4 | 「把相关层/目录现状 zip 一份到根级 snapshot/<戳>-import-replace/」（§11.3a）；docs/10 §2.4「导入全量替换…自动快照到根级 snapshot/」 | 层留底仍在各层 quar/（export.js:168），仅台账/人设进根级 snapshot/ | **口径差（低危）**：与任务书描述一致（「旧文件留底 quar/ 语义不变」已申报），与 §11.3a 字面有差；配套文案错位 → BK-D04 |
+| 5 | 「purge 完成反馈文案带底片位置」（§11.3a） | client.js:185 已带 `底片已存 snapshot/…`；web.js:52-56 透传 snapshotDir ✓ | **相符** |
+| 6 | 「confirm 门 → 二次点击确认，6 秒回落」（§11.3a / 任务书） | client.js:86-94、171-178 ✓ | **相符** |
+| 7 | 「l3 例外=退出 loop，仅 daily×14+封存卷」（§11.3a 备份分层） | store-common.js:219-229 ✓，d24a/b6 钉住 | **相符**（存量 loop 残留 → BK-D08 轻微未申报） |
+| 8 | 「createArchive 注入 now」（F15-D23/任务书） | index.js:160 `now: nowClock` ✓ | **相符** |
+| 9 | 「zip 一份」（§11.3a 动作措辞） | 逐文件明文快照（archive.js:54），非 zip | **视为相符**：与 §13.3-4 伪 zip 家族哲学一致，不构成偏离 |
+
+未申报偏离扫描：除 BK-D03/BK-D08 外未发现其他未申报偏离。老数据「手动 mv」为文档口径，代码无涉，N/A。
+
+---
+
+## 三、用例覆盖评估
+
+**已覆盖（真实场景成立）**：
+
+- **a10**（archive.test.js:133）：purge 留底全链——目录名毫秒戳格式、恰一份、月卷原文保真、原文件删除、返回相对路径。真实。
+- **a11**（:151）：21 次 purge 滚动恰留 20、最旧被挤——机制钉牢（但跨时区脆弱，BK-D11）。
+- **a8/a9**：confirm 门插件口拒绝 + web 口 400，两道门都红过。
+- **d24a/d24b**（store-common.test.js:390/402）：l3 不进 loop、l1 照旧进 loop，分层不误伤。
+- **b6**（l3-observe.test.js:87）：端到端 observe 下 l3 loop 空、daily 恰 1 份（顺带钉住「当日首份」语义）。
+- **E-p2**（export.test.js:266）：全层 replace 后 persona 双文件逐字还原 + snapshot/ 留底目录存在（断言已改 snapshot ✓）。
+- **E-08**：单层 replace 留底在层内 quar 且内容=导入前一刻。
+
+**未覆盖（真实使用形态缺口）**：
+
+1. purge 时 snapshot 不可写/写一半 → 照删+静默（BK-D02 的行为无用例钉住，也无用例质疑它）；
+2. importZip replace 的滚动 20 份（BK-D03 缺失的修剪无用例）；
+3. 同秒连续两次 replace → 留底覆盖（BK-D01 的设计明示场景，无用例）；
+4. purge 与 replace 交错/并发对共享 20 池的挤占；
+5. 时钟回拨下的 prune 选择（BK-D06）；
+6. web→前端 snapshotDir 字段透传断言（a9 只断言 `pg2.ok`，文案链路无端到端验证；web.js 代码已核实确实透传）；
+7. purge 底片失败时前端无底片文案分支（client.js:185 else 路径）；
+8. 生产装配形态（不传 pathOverrides）的 l0 打包/恢复——plug 4 只断言 l1/ledger，恰是 BK-D05 的盲区；
+9. client.js 两个二次点击门（arm/回落/快速双击）零自动化用例（V1 无 DOM 测试基建，可接受，列此存档）；
+10. replace 半途失败（第 N 层失败）后的状态与文案（部分层已覆盖、留底位置指引）。
+
+---
+
+## 四、总体结论
+
+**需修复后合入。**
+
+本轮六项改动方向与设计对齐、测试对主路径钉得扎实（purge 毫秒戳/l3 分层/确认门均真实覆盖），但存在一个 P1（BK-D01：import 侧秒级戳撞名覆盖留底——恰是 §11.3a 立条要防的事故形态，修复成本低）与三个 P2（BK-D02 快照失败静默销毁、BK-D03 import 不修剪、BK-D04 文案指错底片位置）。另有范围外 P1（BK-D05 装配缺口致 l0 备份通道失效）建议开独立修复项紧随处理。P3 各项可随批顺带。
+
+建议合入门槛：BK-D01/D02/D03/D04 修复并补对应用例（上述未覆盖清单 1/2/3）后放行。
+
+### 小鯨核签表态（2026-12-21 22:43）
+
+逐条核对属实性：BK-D01（export.js:29 stamp 的 \\.\d+Z$\" 剥毫秒段→秒级撞名）——**属实**，本鯨写 replace 留底时复用旧 stamp 未改毫秒，恰是设计立条要防的形态，P1 无异议；BK-D02（快照半途失败仍删+静默）——属实（注释自申报的例外确实架空了「机器侧永远留底片」承诺）；BK-D03（replace 不修剪 20 份）——属实；BK-D04（单层失败文案指 snapshot/ 但层留底实际在层内 quar/）——属实；BK-D05（createExport 未接 pathOverrides→l0 打包恒空+留底通道失效）——**属实且为本轮最重要发现**（F15-D19 批次引入，测试因全部手动传 OV(root) 而掩盖）；BK-D06~D11 P3 各条属实。核签结论：11/11 属实，无误报。
+
+**处置待小主批复**：建议 A 批=BK-D01/D02/D03/D04+D05（D05 独立项紧随）修复+补用例（未覆盖清单 1/2/3/8）；P3 随批顺带（D07/D10 卫生类立即可做）。
