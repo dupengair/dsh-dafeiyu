@@ -1123,3 +1123,22 @@ rmSync 权限类失败（Windows 文件占用）→ host.remove 抛包装错 →
 逐条核对属实性：BK-D01（export.js:29 stamp 的 \\.\d+Z$\" 剥毫秒段→秒级撞名）——**属实**，本鯨写 replace 留底时复用旧 stamp 未改毫秒，恰是设计立条要防的形态，P1 无异议；BK-D02（快照半途失败仍删+静默）——属实（注释自申报的例外确实架空了「机器侧永远留底片」承诺）；BK-D03（replace 不修剪 20 份）——属实；BK-D04（单层失败文案指 snapshot/ 但层留底实际在层内 quar/）——属实；BK-D05（createExport 未接 pathOverrides→l0 打包恒空+留底通道失效）——**属实且为本轮最重要发现**（F15-D19 批次引入，测试因全部手动传 OV(root) 而掩盖）；BK-D06~D11 P3 各条属实。核签结论：11/11 属实，无误报。
 
 **处置待小主批复**：建议 A 批=BK-D01/D02/D03/D04+D05（D05 独立项紧随）修复+补用例（未覆盖清单 1/2/3/8）；P3 随批顺带（D07/D10 卫生类立即可做）。
+
+
+### 处置记录（2026-12-21 23:14，小主批复「今晚处理完成」后执行，正式仓 commit 1103a6e，344 绿）
+
+| 编号 | 处置 | 落点 |
+|---|---|---|
+| BK-D01 | 修复 | export.js stamp 毫秒化（与 archive.js 同款格式）；E-p5 断言毫秒段（层内 quar 留底名 -\d{3}-） |
+| BK-D02 | 修复 | purge 底片写入失败=中止销毁（ok:false+隔离区原样保留）；a18 用例（snapshot 同名文件占位触发 EEXIST） |
+| BK-D03 | 修复 | archive 暴露 pruneSnapshots→index 装配传 export→replace 尾部调用；E-p6 spy 断言 |
+| BK-D04 | 修复 | 单层失败文案指层内 quar 真实路径（qDir 相对路径） |
+| BK-D05 | 修复 | pathOverrides 提变量+createExport 接同表；plug4 补 l0 随包断言（l0.md.gz/l0.sig.gz） |
+| BK-D06 | 修复（随 D01） | 统一毫秒格式；时钟回拨场景在 docs/12 §11.3a 申报接受 |
+| BK-D07 | 修复 | client 模式 select onchange 解除 replace 确认臂 |
+| BK-D08 | 修复 | store-common ensureDir l3 跳过 loop；存量申报 docs/12 §11.3a |
+| BK-D09 | 修复 | purge 删除循环 try 兜底（部分失败 ok:false+已删数） |
+| BK-D10 | 修复 | purge 用例改 a16/a17；E-p2 标题改 snapshot |
+| BK-D11 | 修复 | a17 时钟 UTC Z 构造（跨时区稳定） |
+
+**新用例**：a16/a17 改名+重构、a18（D02）、E-p5（D01）、E-p6（D03）、plug4 断言补 l0。**344/344 绿，已推送**。
