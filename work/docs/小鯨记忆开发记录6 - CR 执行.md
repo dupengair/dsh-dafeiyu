@@ -1142,3 +1142,17 @@ rmSync 权限类失败（Windows 文件占用）→ host.remove 抛包装错 →
 | BK-D11 | 修复 | a17 时钟 UTC Z 构造（跨时区稳定） |
 
 **新用例**：a16/a17 改名+重构、a18（D02）、E-p5（D01）、E-p6（D03）、plug4 断言补 l0。**344/344 绿，已推送**。
+
+
+### 修复复审与 D27（2026-12-21 23:53，小主令「cc 复审改动点」，正式仓 commit d716e3f，344 绿）
+
+**cc 复审报告**（GLM-5.4，8333 字，work/temp/cc-review-backup-v2fix-报告.md）：逐条判定 BK-D01/D02/D03/D06~D11=**FIXED**、D04=**修复引入回归（NOT FIXED）**、D05=**PARTIAL**；结论=**BLOCK**（两项修复成本约两行）。
+
+**两个阻塞项与 D27 修复**：
+1. **BK-D04 修复引入 ReferenceError 回归**——qDir 是 if(old!==null) 块内 const，失败文案在块外引用必抛（覆盖失败恰发生在冻结层恢复路径），从「指错路」恶化为「异常+前端无信息」。修复=qDir 声明提升+无留底时文案如实区分「该层原为空、无留底」。
+2. **BK-D05 覆盖通道未闭环**——export.js 内部 sc 没接 pathOverrides：l0 覆盖写幻影 l0_persona/main.json、真身 persona.source.md 纹丝不动、还报「导入完成」。修复=内部 sc 接同表。**dbg 实证**（work/dbg-l0.mjs）：合法双半区内容 replace 后真身内容恢复 ✓。
+3. plug4 fixture 修正（人设内容改合法双半区——非法格式 countOf=-1 会被空层守卫跳过，这是测试数据问题非代码问题）+l0 恢复内容断言（复审指出 plug4 只断言 ir.ok 钉不住实效）。
+
+**复审顺带项挂跟进**（不阻塞）：③prune 时机偏早（replace 自产目录逃过本轮修剪，池短暂 21）/④prune 失败措辞失真+snapshotDir 不随失败返回/⑥web 层无 per-request try+/backup/import 未 await promise（发射后不管，放大①后果）/⑦l0 留底名用 main.json 与权威名不符（人工恢复需改名）/⑧测试注释残留。
+
+**结论：BLOCK 清零，可上机。**
