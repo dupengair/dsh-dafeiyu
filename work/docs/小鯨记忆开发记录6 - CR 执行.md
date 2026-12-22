@@ -1186,3 +1186,15 @@ rmSync 权限类失败（Windows 文件占用）→ host.remove 抛包装错 →
 - FIX-D03/04/09 修复：脚本按真形态重写（json 月卷解包装/l1 外壳合并/sig=层目录 l1.sig/--layer 仅 l1）+真形态彩排通过（底片 2 条→合并 3 条：底片新增 1/覆盖 0/现库保留 2）；
 - FIX-D07（复审已认）/D08 修正。
 - **待推送**（推送纪律：CR 闭环后推）——本节落档后随双仓推送。
+
+### D31/D32 修复小范围复审与 D33 收尾（2026-12-22 15:35，cc GLM-5.4 报告 7177 字=work/temp/cc-review-d31d32-报告.md，commit 9fcbad7 本地，345 绿）
+
+**复审结论=PASS WITH NOTES**：随发布代码面（client/export/archive/write/web）五修复（D01/D02/D06/D07+D32 四引用点）全部实效，扁平化落盘/读回/恢复闭环干净（undefined 剥离/a2/a3 断言跟进），未发现发布面回归。
+
+**漏网两处（均在「机器侧留底→恢复」链）与 D33 修复（9fcbad7）**：
+1. 脚本 restore-from-snapshot.mjs:39 仍解 wrap?.original——D32 扁平化引用面适配漏了脚本（commit message「引用面同步适配」只覆盖 write/web/archive）→对新格式底片静默 0 恢复（FIX-D03 原病复发）；修复=wrap?.original ?? wrap 双形态兼容+头注释同步；
+2. 灰度手册四步仍 b 口径——**经核对为 cc 快照时点问题**：手册在 D31 同期（14:55）已改 a 口径（本鯨自查清单第 5 项实证当前文件为 a），cc 读到的 430-434 行为旧版；NOTES 作废但顺带发现了脚本真漏网，复审依然值回票价。
+3. 顺带：rename 异步 fire-and-forget 竞态改同步（sig 先于主文件落盘的窗口消除）；dirname 死导入清；export.test 编号顺序修正（E-p6→E-p7）。
+4. 双形态彩排通过：新 json 底片 1 条恢复成功。
+- 存量兼容申报（cc）：D29~D32 窗口的 wrapped 月卷（顶层无 id）在 UI 不可恢复——按「存量不自动迁移」原则可接受，窗口数据=开发机测试数据可弃。
+- **推送判定：CR 闭环（PASS WITH NOTES→notes 已修→双形态彩排通过）——按推送纪律执行双仓推送。**
