@@ -1236,3 +1236,82 @@ rmSync 权限类失败（Windows 文件占用）→ host.remove 抛包装错 →
 - P2 终判（小主）：**回 D29 原则**——底片回 JSON 数组（被删条目.json 与 l1.json 同规格，纯拷贝粘贴恢复）+**不提供任何恢复脚本**（脚本删除；R8 顺手反转底片格式属口径漂移）；操作说明改纯手动；a16 改判+「jsonl 不许回潮」断言；docs/12 §14.2 双签固化两条（底片格式+l0 双 sig 语义）；灰度手册 G10-1 同步。
 - P3 七条归尾批；方法论文档（work/docs docs/14）补素材-20/21/22（配对结构锁/口径固化原则/任务书环境边界节）。
 - **闭环判定：BLOCK 清零（P1 修+锁、P2 按小主口径落地、固化留痕）→ 按推送纪律执行双仓推送。**（细节实录见记录10 F15-D35 节）
+
+## 上机验证轮（F15-U，2026-12-25 00:16 小主复测 d3653e7 发现）
+
+> 编号规范：U=上机 user 验收轮（区别于 cc 的 R 白盒轮），F15-U-D01 起。背景=小主按 F15-D35 上机验证操作说明实测（U01~U24），发现 14 条。两处拍板：U-D02 回滚随导出/导入归迁移页；U-D07 默认 export/ 目录豁免存在性检查（只查手填路径）。
+
+### F15-U 发现跟踪表
+
+| 编号 | 级别 | 位置 | 问题 | 处置方法 | 状态 |
+|---|---|---|---|---|---|
+| U-D01 | P2 | client.js 页签样式 | 页签按钮白底无文字色，深色主题下白底白字看不见 | 未选中态补文字色/对比度样式 | ✅ 已修关闭 |
+| U-D02 | P2 | client.js 页签结构 | 六页签→三页重排：<常规>=总览+巡检+记忆管理（删除/隔离）；<迁移>=导出+导入+旧库迁入（注明从开源插件 fish-memory 迁入，回滚随迁移页）；<操作说明> | TABS 重构+区块归组 | ✅ 已修关闭 |
+| U-D03 | P3 | client.js 备份区 | 排版混乱 | 三段式：<导出>说明/勾选/目录 → <导入>说明（与导出对仗）/目录/勾选/模式/按钮 → <旧库迁入>说明/目录+按钮 | ✅ 已修关闭 |
+| U-D04 | P2 | client.js 解冻按钮 | 文案歧义（似要先手动删文件）；状态提示不随指纹刷新 | 改 armed 方案（小主定）：点一次=武装待解冻+提示「下一次记忆写入时自动恢复」；每次打开配置页重查指纹刷新状态；损坏出路不变（回滚/Lint） | ✅ 已修关闭 |
+| U-D05 | P3 | client.js 消息区 | 导出/导入/回滚消息挤页面底部同一行互相覆盖 | 消息各归各位：导出消息紧挨导出目录下方 | ✅ 已修关闭 |
+| U-D06 | P2 | export.js:70 | l0 包内 sig 名 l0.sig.gz，应为 persona.source.sig.gz；产物 l0.md/l0.sig 不应进包 | sig 名改 `${层文件基名}.sig.gz`（l0=persona.source.sig.gz）+产物不进包 | ✅ 已修关闭 |
+| U-D07 | P3 | export.js:55 | 手填不存在路径自动创建导出 | 手填路径做存在性检查，不存在报「路径不存在」停止；留空默认 export/ 豁免（小主拍板） | ✅ 已修关闭 |
+| U-D08 | P3 | web.js 路由层 | 非法路径 mkdirSync 抛异常→静默无提示 | 路由捕获转 {ok:false,reason}，前端展示 | ✅ 已修关闭 |
+| U-D09 | P3 | export.js exportZip | 勾选不存在的层只出 manifest.json | 勾选层有任一不存在→整单报「lX 不存在」不落文件 | ✅ 已修关闭 |
+| U-D10 | P3 | client.js 删除区消息 | 软删保留提示不消失（恢复后仍在） | 恢复等动作后清提示 | ✅ 已修关闭 |
+| U-D11 | P3 | client.js:267 | 「已恢复回主库」提示冗余且常驻 | 去掉该提示 | ✅ 已修关闭 |
+| U-D12 | P3 | client.js 删除区消息 | 提示单行，多条软删只见最后一条 | 改滚动文本框显示多条 | ✅ 已修关闭 |
+| U-D13 | P1 | 隔离区恢复链 | 拷回底片条目（status=deleted）后写库撞冻结保护→恢复失败→连续失败 2 次熔断冻层，报错裸「frozen」 | ①restore/archive 撞冻结返回明示「层处于冻结保护，先到总览解冻」；②拷回条目自带 deleted 状态时隔离区恢复按钮可用；③操作说明补全流程（拷回后手改 status=active、先解冻再操作） | ✅ 已修关闭 |
+| U-D14 | P3 | 操作说明⑦ | 清空隔离区底片恢复流程缺 status 改 active 提示 | 并入 U-D13 说明重写 | ✅ 已修关闭 |
+
+### 处置（2026-12-25 00:21 小主拍板：落表后立即修复一轮，小主马上复测）
+
+全部 14 条本轮修，不归尾批。修复实施（2026-12-25 00:21~00:46，未提交）：armed 待解冻机制落 store-common（sig 侧车 armed 行持久化、writeGuarded 门口消费即清）、web.js overview 每次重查指纹（通过即自动解除冻结）、/freeze/arm 路由替代 unfreeze、导出三件（sig 改基名 persona.source.sig.gz/手填路径父目录检查/显式勾选缺层整单拒收+全量空层宽容）、路由异常转用户消息、前端三页签重排+消息区治理（滚动多行/del 提示带 id 恢复即清/恢复成功不挂常驻提示）、操作说明①②重写（armed 语义+status 改回 active+冻结期写入操作被拒说明）。测试：新增 w8 重写/w10/w11/c8/c9/c10，插件本体 371/371 绿（dsh-soul×2+gitContext×3 红为基线既有，stash 验证）。待小主复测。
+
+## F15-U-W2（2026-12-25 凌晨复测第二轮，小主上机 5 项）
+
+| 编号 | 级别 | 位置 | 问题 | 处置方法 | 状态 |
+|---|---|---|---|---|---|
+| W2-01 | P2 | src/client.js TABS | 页签布局难看：常规页塞了总览/巡检/记忆管理三项 | 四页签——常规（总览+巡检）/记忆管理/迁移/操作说明，c7 结构锁更新 | ✅ 已修关闭 |
+| W2-02 | P2 | src/client.js 解冻按钮 | arm 后按钮不消失可重复点，语义不清 | arm 成功即隐藏按钮；提示改「已完成使命，下次写入自动恢复并写回指纹」；armed 态 refresh 时也隐藏 | ✅ 已修关闭 |
+| W2-03 | P1 | src/migrate/export.js 导出路径 | 填不存在路径仍自动建目录导出（上版只拦父目录缺失） | 目录不存在一律报「路径不存在」停止，不再自动建；留空默认目录豁免不变；w11 新增末级不建断言 | ✅ 已修关闭 |
+| W2-04 | P2 | src/client.js 检索区 | 删除成功后按钮仍可点→再点报「删除失败」且提示残留 | 删除成功即 disabled+清确认臂；恢复成功时顺手清无 id 失败提示行 | ✅ 已修关闭 |
+| W2-05 | P2 | src/web.js 回滚提示 | restoredPath 用 pMain 幻影名（l0=main.json），目录名与真身不符 | store-common 新增 realMainPath（REAL_MAIN 表 l0=persona.source.md），web.js 回滚返回真身路径，w13 断言 | ✅ 已修关闭 |
+
+小主授权：CR 闭环后再推送远程（新机测试需拉代码，上一轮为测试先推 d85e704 属授权特例，本轮恢复流程）。测试 372/372 绿（新增 c11，w11/w13/c7/E 系 fixture 随语义更新）。
+
+### R10 评审（2026-12-25 01:39，有条件通过→条件闭环）
+
+- 条件：复跑全量测试确认 372/372 —— 已复跑 ✅（01:38 / 01:41 两轮均 372/372）。
+- 顺手修掉 F1-F4（P3/P4）：F1 arm 提示移到 refresh 之后（不再闪现即逝）；F2 web.js 删 realMainPath 死防御三目；F3 w13 补 l0 realMainPath 直测断言；F4 两处「三页签」注释更新。F5/F6 知情项不改（路由兜底可达/死清理代码，归尾批顺手）。
+- 报告全文经 resume 输出取回（work/temp 写盘被沙箱拦，正文见对话记录；本节为归宿登记）。
+
+## W3 批（2026-12-25 02:00，小主第二轮复测发现）
+
+| 编号 | 级别 | 位置 | 问题 | 处置方法 | 状态 |
+|---|---|---|---|---|---|
+| W3-01 | P2 | src/client.js lintTxt | 巡检后总览仍显示「距上次巡检 1 天」——探针实证后端台账正常（runLint 即写 lint.lastRunAt），疑新机实例停在旧代码；另 0 天显示生硬 | 显示改「今天已巡检」；请小主重启 DSH + 重拉最新后再验 | ⏳ 待小主上机复验 |
+| W3-02 | **P0 致命** | src/engine/write.js:265 schema | remember 工具报 `value.quotaFull must be an object`——声明 type:'object' 但实际返回 boolean（count>=quotaPerDay），装机版宿主校验拒收，写入成功但工具报错 | 声明改 type:'boolean'；d14c 用例补真实声明表断言（quotaFull 必须 boolean）+样例改 true | ✅ 已修关闭 |
+| W3-03 | P2 | src/client.js 导出消息 | 未勾选层=全量导出，提示「导出完成（）」括号空——join 的是勾选值（空数组） | 显示改用 exportZip 返回的实际打包层 Object.keys(r.layers) | ✅ 已修关闭 |
+| W3-04 | P2 | src/client.js 回滚提示 | 「l0:已回滚→」缺目录名（restoredPath 空亦疑旧实例，W2⑤ 已修后端） | 前缀带磁盘目录名：`l0(l0_persona):` LDIR 映射表 | ✅ 已修关闭 |
+| W3-05 | P1 | src/store-common.js writeGuarded | 冻结时机错：外部改坏 l1.json 当轮写入仍成功（先写入、下轮读时才冻结）——门口只看内存态不查盘上现状 | writeGuarded 门口预检 judge 盘上内容：unclear→当轮就地冻结拒写；实锤损坏→先走恢复链；unfreeze/arm（小主确认过内容）给一次性 defrost 豁免（armed 消费同享）；importZip replace 走 gate:false（明确覆盖场景 sig 不符是预期）。U16d 用例锁行为 | ✅ 已修关闭 |
+
+测试：373/373 全绿（新增 U16d；d14c 扩断言；U10/w8/E-p2 三处既有用例暴露语义冲突已按新语义修通——解冻放行保留、导入 replace 豁免）。
+
+### R11 评审（2026-12-25 02:04，cc 复审 W3 批）
+
+| 编号 | 级别 | 位置 | 问题 | 处置方法 | 状态 |
+|---|---|---|---|---|---|
+| R11-F1 | P1 | write.js remember schema | `timeJump`（write.js:205 实际携带）缺声明→时间拨动搭话时宿主拒收 | properties 补 timeJump boolean | ✅ 已修关闭 |
+| R11-F2 | P1 | write.js forget schema | 返回键=`softDeleted`（write.js:85），声明的是 `deleted` → 删除成功即报 invalid output | 声明键改 softDeleted | ✅ 已修关闭 |
+| R11-F3 | P1 | distill.js pearl schema | `diaryFile`（pearl.js:40 实际携带）缺声明→捡珍珠报 invalid output | 补 diaryFile string | ✅ 已修关闭 |
+| R11-F4 | P4 | write.js forget schema | deleted 死声明（伴随 F2） | 已随 F2 移除 | ✅ 已修关闭 |
+| R11-F5 | MEDIUM | export.js:175 | 冻结层上「覆盖恢复」被拒，报错只给底片位置没指路解冻 | reason==='frozen' 时追加「请先到总览确认内容并解冻，再重试覆盖恢复」 | ✅ 已修关闭 |
+| R11-F6 | LOW | client.js friendlyWriteErr | 新失败码 `restore-failed` 未纳入人话映射，裸显内部码 | 补映射：恢复链两次救不回→建议迁移页备份回滚 | ✅ 已修关闭 |
+| R11-F7 | LOW | store-common.js 门口恢复后 | 门口恢复链救回的内容又被步骤①当 old 再备份——白占 loop 槽位，无正确性问题 | 知情不改 | ⏸ 挂起（冗余非错误，随下次 store-common 触碰顺手修） |
+| R11-F8 | NOTE | export.js 自建第二 store 实例 | 双实例内存态不共享只靠 sig 落盘对齐——既有架构风险，gate 未使其恶化 | 知情记录，随架构层回补评估 | ⏸ 挂起（既有，非本批引入） |
+| R11-F9 | LOW | client.js:178 导出层名 | 全量口径下跳过的空层（-1）也算进「已导出」 | keys 过滤 v!==-1 | ✅ 已修关闭 |
+| R11-F10 | NOTE | client.js LDIR | 目录名映射第三份拷贝，注释过时 | LDIR 加「与 store-common DIR_OF 同口径」交叉引用注释 | ✅ 已修关闭 |
+| R11-F11 | MEDIUM | write.test.js d14c | 弱锁：手写样本×手打清单，真实返回从未对过真实 schema（正因弱才漏 F1-F3） | 本轮先扩源码正则锁三个炸点字段；「真实执行返回×真实 schema 双向校验」改造归尾批 | ⏳ 归尾批（改造） |
+| R11-F12 | MEDIUM | store-common.test.js | 门口预检三分支只盖了 unclear→冻结 | 补 U16e（实锤→恢复链→写入继续）；restore-failed 熔断分支假 fs 故障注入成本高，归尾批 | ✅ 已修关闭（U16e）/ ⏳ 熔断分支归尾批 |
+| R11-F13 | LOW | tests | gate:false replace 成功路径无显式断言 | E-p2 即此场景（sig 失配盘上 replace 成功）已隐式覆盖；冻结层 replace 拒+F5 文案随 F5 文案锁归尾批 | ✅ 已覆盖（E-p2） |
+| R11-F14 | LOW | client.test.js | W3 三处前端改动无文案锁 | 补 c12（今天已巡检/空层过滤/LDIR/restore-failed 四锁） | ✅ 已修关闭 |
+| R11-附 | NOTE | recall.js:201 等 | 写拒类 `{ok:false}` 静默家族（trace 标 consumed/计数照报）——既有，gate 使触发面略增 | 记入尾批待办 | ⏳ 归尾批 |
+
+评审结论：有条件通过 → 条件（F1-F3+F5/F6/F9/F14）已全部闭环，375/375 全绿。附带核对：writeGuarded 全部 7 个调用点失败传播无一谎报，merge 路径保持 gate:true 正确，无循环冻结风险。
