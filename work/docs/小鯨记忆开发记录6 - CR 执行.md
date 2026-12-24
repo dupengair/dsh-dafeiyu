@@ -1291,6 +1291,7 @@ rmSync 权限类失败（Windows 文件占用）→ host.remove 抛包装错 →
 | W3-03 | P2 | src/client.js 导出消息 | 未勾选层=全量导出，提示「导出完成（）」括号空——join 的是勾选值（空数组） | 显示改用 exportZip 返回的实际打包层 Object.keys(r.layers) | ✅ 已修关闭 |
 | W3-04 | P2 | src/client.js 回滚提示 | 「l0:已回滚→」缺目录名（restoredPath 空亦疑旧实例，W2⑤ 已修后端） | 前缀带磁盘目录名：`l0(l0_persona):` LDIR 映射表 | ✅ 已修关闭 |
 | W3-05 | P1 | src/store-common.js writeGuarded | 冻结时机错：外部改坏 l1.json 当轮写入仍成功（先写入、下轮读时才冻结）——门口只看内存态不查盘上现状 | writeGuarded 门口预检 judge 盘上内容：unclear→当轮就地冻结拒写；实锤损坏→先走恢复链；unfreeze/arm（小主确认过内容）给一次性 defrost 豁免（armed 消费同享）；importZip replace 走 gate:false（明确覆盖场景 sig 不符是预期）。U16d 用例锁行为 | ✅ 已修关闭 |
+| W3-06 | P3 | src/client.js 解冻提示 | arm 成功提示冗长（小主：过于冗长） | 小主定稿短文案「已解冻，下一次写入自动恢复，若内容实际损坏请改用迁移页『回滚』」；免 CR 小改（f7d043c） | ✅ 已修关闭 |
 
 测试：373/373 全绿（新增 U16d；d14c 扩断言；U10/w8/E-p2 三处既有用例暴露语义冲突已按新语义修通——解冻放行保留、导入 replace 豁免）。
 
