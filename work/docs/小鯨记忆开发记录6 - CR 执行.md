@@ -1,4 +1,4 @@
-﻿# 小鯨记忆开发记录6 - CR 执行
+# 小鯨记忆开发记录6 - CR 执行
 
 > 2026-12-09 建档。记录三个 CR 点（R1/R2/R3）的**任务书、review 原稿、评审处置表、修复记录、关闭状态**。
 > 规范本体见 `小鯨记忆/docs/13_CR规范.md`；讨论与定稿过程见 `work/docs/小鯨记忆开发记录5 - CR 规范.md`。
@@ -1353,3 +1353,24 @@ CR 结论：有条件通过 → 两条件（W6B-01/02）已闭环，385/385 全�
 | W6b-01 | P2 | src/engine/write.js editPersona | CRLF 文件（107 处 \r\n）上跨行 old_string 全部匹配不上——AI 给的 old_string 是 LF，文件是 CRLF，字面 indexOf 失配 | 匹配与替换统一在 LF 归一空间（源/old/new 三方 \r\n→\n），落盘即归一风格；PE9 用例（CRLF 源跨行命中+old 带 \r\n 反向命中+归一落盘断言） | ✅ 已修关闭 |
 
 386/386 全绿。真机验收（改「111」清理）已由前线小鯨完成，备份落盘与隔离区机制双实证。
+
+## W6B2 批（2026-12-27 12:00 发起，12:05 报告——§2.2 维测批 CR，diff de42f84..ab14774）
+
+cc 评审：403/403 实测核对；结论「有条件通过」，条件=W6B2-01/02 修复。
+
+### CR 发现跟踪表（§5 第 5 条纪律）
+
+| 编号 | 级别 | 位置 | 问题 | 处置方法 | 状态 |
+|---|---|---|---|---|---|
+| W6B2-01 | P1 | src/index.js debugObserve + src/engine/metrics.js:103 | 轮块 `at` 取的是 observe 时新一次 nowClock()，与 trace.at（assembleContext 落库时刻）毫秒必不同；B1 按 `t.at===b.at` 全等配对 → 真机 B1 恒零样本、核心指标失效（测试用固定时钟掩盖盲区） | `at: tr?.at ?? nowClock().toISOString()` 与 trace 同源；补「递增假时钟」回归用例（轮块 at===trace.at + debugMetrics 报表 B1 出一致计数） | ✅ 已修关闭 |
+| W6B2-02 | P2 | src/index.js:358 pendingBlock | pendingBlock 插件级单槽，多会话并发时 A 的注入被 B 覆盖、A 的 reply 与 B 的 query 错配合块——五要素物理同块被破坏且无标记 | 按 sid 分槽 `pendingBlocks: Map<sid,block>`（obsKey 归一，tagSession 可能是取值函数不能直接当 key）；turn-stopping/text() 闭包带 sid 取槽；补双会话并发回归用例（A/B reply 各归各位） | ✅ 已修关闭 |
+| W6B2-03 | P3 | src/client.js:78 维测页签文案 + index.js 文件名 | 文案「一次观测期一个文件」失实（实现按 UTC 日期分文件，同日开关切换追加同文件；UTC 日期把北京 8 点前轮记进昨日文件） | 文案改「按天分文件，同日追加，本地时区」；结算日期改本地年月日分量 | ✅ 已修关闭 |
+| W6B2-04 | P4 | src/index.js:360 blockNo 注释 | 注释称「会话内序号」实为插件级单调计数，重启可跨天重号——编号仅人读 | 注释更正为「插件级单调序号（跨会话共享、仅人读用）」 | ✅ 已修关闭 |
+| W6B2-05 | NOTE | src/engine/metrics.js parseRecallLog | 轮块正文含恰似头行/分隔线的内容会误切段（非严格互逆）；B1~B6 只用 query/injected/hits，reply 不参与 | 知情接受（观测材料 fidelity 有上限），随批不改 | ⏸ 挂起（格式收紧=前缀转义，若有真实误切样本再做） |
+| W6B2-06 | NOTE | 宿主 app.asar | turn-stopping 触发形状无法逐字核对（asar 打包）；间接证据充分（F15-D18/D22 真机接线+签名一致+`if(!reply)` 对多次触发安全） | 随 W6B2-01 修复在真机验证工具轮 flush 时序（上机验证指导第 3 步已覆盖） | ⏸ 挂起（上机验证代偿） |
+
+CR 重点五问答复（cc）：FIFO 口径如实呈现缩水 ✅；arm/confirm 家族一致 ✅；markConsumed 双参修复成立 ✅；五要素设计总检通过 ✅。
+
+修复后本仓 405/405 全绿（403+2 新回归用例）。
+
+cc 复核（ab14774..e455511，12:05）：405/405 实测一致；W6B2-01/02/03/04 全部确认闭环（01/02 回归用例防回归力确认，02 附 NOTE「废弃会话槽不结算量级可忽略」）；无新引入问题。**最终结论：通过（W6B2 批，e455511）**。
