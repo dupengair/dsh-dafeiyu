@@ -7,3 +7,6 @@ work/temp/
 
 # 小鯨教研组=独立仓 github.com/dupengair/dsh-xiaojing-TRG，父仓忽略（同小鯨记忆先例）
 小鯨教研组/
+
+# 用于学习参考的三方库
+examples/

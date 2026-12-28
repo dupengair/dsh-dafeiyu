@@ -1404,3 +1404,21 @@ cc 复核（ab14774..e455511，12:05）：405/405 实测一致；W6B2-01/02/03/0
 | W6B5-04 (C4) | NOTE | src/engine/metrics.js:42,65 | 修复前旧账：hit text 含换行 roundtrip 分裂成多条假命中、含 `\r` 时整条静默丢弃 | 记录为已知边界，写侧单行化候选归尾批 | 📋 归尾批 |
 
 409/409 全绿（+W6B5-C1 空格形态用例）。CR 探针方法值得沉淀：审查员用 13 种行首形态+CRLF 文件逐一对拍 roundtrip，P1 是探针打出来的不是读出来的。
+
+## W6B6 批（2026-12-28 00:21 发起，00:21 报告——lint 空库交叉核对批 CR，工作区未提交 diff）
+
+cc 评审（glm-5.4[1m]，38 turns）：真机链路静态核对确认三证据可触发、新装不误报、截空走 judge 路径与本信号互斥；结论「方向认可，P1×1 + P2×7」。
+
+### CR 发现跟踪表（§5 第 5 条纪律）
+
+| 编号 | 级别 | 位置 | 问题 | 处置方法 | 状态 |
+|---|---|---|---|---|---|
+| W6B6-01 | P1 | src/engine/distill/lint.js 报告行 + tests 4a | 「台账有 N 颗珍珠」的 N=pearls.length 是**篇数**不是颗数（台账元素 {at,diaryFile,memoryIds}，一篇日记一条、每篇 1~3 颗）——用户可见数字假信号（同 §2a P1-3 标尺） | 颗数=led.pearls.reduce((n,p)=>n+(p.memoryIds?.length??0),0)，报告与断言改颗数口径；注释写明两口径区别 | ✅ 已修关闭 |
+| W6B6-02 | P2 | src/engine/distill/lint.js 空库层行 | 空库层行在默认人格/新装机常态必现（l0 D12 零落盘、l2 首篇日记前），裸列与人格行重复添困惑 | 逐层注释：l0（见上方人格行）/l2（尚无日记）/l3（自愈层，正常） | ✅ 已修关闭 |
+| W6B6-03 | P2 | src/engine/distill/lint.js 回滚文案 | 「可在设置页回滚找回」口径错（既有口径=迁移页「回滚」，client.js:129/149/430、write.js:369）；且整目录删时 loop/daily 同没、restoreChain 无货，指引落空 | 文案改「若有备份，可在迁移页「回滚」找回」 | ✅ 已修关闭 |
+| W6B6-04 | P2 | tests/cases/distill.test.js 4a/4c | 测试四缺口：a) 缺关键反例「l1 文件在+水位0+台账有珍珠→lost=false」（合取第二项唯一守卫）；b) 4a mock 两分支返回相同没证子集过滤；c) 夹具 {file} 应为 diaryFile（store-ledger.js:37 goodPearl 口径）；d) 缺真 fs 端到端 | a) 新增 lint 4d 反例用例；b) 4a mock 改 l1/l3 空 l0/l2 在→emptyLayers:['l1','l3']；c) 两处夹具改 diaryFile；d) 归尾批（smoke 幕9 砸坏范式可照抄） | a/b/c ✅ 已修关闭；d 📋 归尾批 |
+| W6B6-05 | P2 | src/client.js:251/288 | 信号只落报告文件，UI 两入口（总览状态行/巡检完成提示）都不露——比人格缺失更紧急的信号要用户自己开文件找 | lintRec 台账记 emptyCheck、overview 状态行并入警告色（同 ce47cb0 先例） | 📋 归尾批（UI 批一并做） |
+| W6B6-06 | NOTE | src/engine/distill/lint.js 交叉核对 | 盲区：l1.json 与 ledger.json 同丢、或台账损坏触发 rebuildLedger（index.js:197）以 memories=[] 重算→珍珠清零→证据消失、信号失效 | 候选补强=checkIntegrity empty 时带出 l1.sig 指纹存在性（曾有真身即可定性，与 D02 口径同源、单次巡检盘上现状不依赖历史）；口径变化留小主拍板 | ⏸ 挂起（待小主拍板补强口径；盲区已注释申报 lint.js ④b） |
+| W6B6-07 | NOTE | src/engine/distill/lint.js JSDoc + docs/12 §10.4 | 返回形状 JSDoc 缺 emptyCheck；设计档未落「空库交叉核对：只报不冻」口径 | JSDoc 已补；docs/12 §10.4 随本批落档 | ✅ 已修关闭 |
+
+431/431 全绿（+lint 4d）。闭环率口径：7 行=5 已修关闭 + 2 归尾批 + 0 挂起例外（W6B6-06 挂起带原因留小主拍板）。
